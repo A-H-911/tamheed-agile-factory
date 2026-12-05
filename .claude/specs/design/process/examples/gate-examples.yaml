@@ -1,0 +1,1430 @@
+# Hand-written gate and evidence examples (D-218, H.6 step 1).
+# Written from the process model prose and the decision log, never generated from
+# process-definition.yaml. Each expected value ("then") comes from the cited text.
+# "old" is what the rule gave before the fix that the example guards (D-183, D-231).
+# A "counter" example is one where the old rule gave a false result. Its twin is the
+# legitimate case next to it, so a check that always blocks cannot pass the suite.
+# "applied: true" on a Change Set entry is the server's apply event for it (§3.18).
+# Blind reads by Codex (2026-12-04, D-231 to D-236) match every example as it now reads.
+# For SC-3 the blind answer was adopted.
+# Run from the process folder: uv run examples.py. uv run mutants.py removes one clause of a rule at a
+# time and checks that some example fails each time.
+
+- id: DA-1
+  fix: D-183
+  check: decisions-approved
+  source: PM §8 decisions-approved. D-183
+  counter: true
+  given:
+    scope: [F1]
+    items: {F1: {type: Feature, state: Resolved}, D1: {type: Decision, state: Closed, disposition: Rejected}}
+    links: [[F1, Implements, D1]]
+  then: fail
+  old: pass
+- id: DA-2
+  fix: D-183
+  check: decisions-approved
+  source: PM §8 decisions-approved. D-183
+  counter: true
+  given:
+    scope: [F1]
+    items: {F1: {type: Feature, state: Resolved}, D1: {type: Decision, state: Deferred}}
+    links: [[F1, Decided By, D1]]
+  then: fail
+  old: pass
+- id: DA-3
+  fix: D-183
+  check: decisions-approved
+  source: PM §8 decisions-approved (Superseded fails). D-183
+  counter: true
+  given:
+    scope: [F1]
+    items: {F1: {type: Feature, state: Resolved}, D1: {type: Decision, state: Closed, disposition: Superseded}}
+    links: [[F1, Implements, D1]]
+  then: fail
+  old: pass
+- id: DA-4
+  fix: D-183
+  check: decisions-approved
+  source: twin of DA-1 to DA-3. PM §8
+  given:
+    scope: [F1]
+    items: {F1: {type: Feature, state: Resolved}, D1: {type: Decision, state: Approved}, D2: {type: Decision, state: Implemented}}
+    links: [[F1, Implements, D1], [F1, Decided By, D2]]
+  then: pass
+  old: pass
+- id: DA-5
+  fix: D-183
+  check: decisions-approved
+  source: PM §8 absence check passes when empty. D-135
+  given:
+    scope: [F1]
+    items: {F1: {type: Feature, state: Resolved}}
+    links: []
+  then: pass
+  old: pass
+
+- id: RD-1
+  fix: D-183
+  check: risks-discharged
+  source: PM §8 risks-discharged (absent evidence). D-183
+  counter: true
+  given:
+    scope: [E1]
+    items:
+      E1: {type: Epic, state: Resolved}
+      R1: {type: Risk, state: Active, risk_state: Open}
+      AC1: {type: Acceptance Criterion, state: Ready, revision: 1}
+    links: [[E1, Related, R1], [AC1, Discharges, R1]]
+    verdicts: []
+  then: fail
+  old: pass
+- id: RD-2
+  fix: D-183
+  check: risks-discharged
+  source: PM §8 risks-discharged (failed evidence). D-183
+  counter: true
+  given:
+    scope: [E1]
+    items:
+      E1: {type: Epic, state: Resolved}
+      R1: {type: Risk, state: Active, risk_state: Materialized}
+      B1: {type: Bug, state: Active, severity: 2}
+      TC1: {type: Test Case, state: Ready, revision: 3}
+    links: [[E1, Related, R1], [R1, Related, B1], [TC1, Discharges, R1]]
+    results: [{of: TC1, revision: 3, outcome: Pass}, {of: TC1, revision: 3, outcome: Fail}]
+  then: fail
+  old: pass
+- id: RD-3
+  fix: D-183
+  check: risks-discharged
+  source: PM §8 risks-discharged ("for its current revision"), §7.3 current Pass. D-183
+  counter: true
+  given:
+    scope: [E1]
+    items:
+      E1: {type: Epic, state: Resolved}
+      R1: {type: Risk, state: Active, risk_state: Open}
+      TC1: {type: Test Case, state: Ready, revision: 4}
+    links: [[E1, Related, R1], [TC1, Discharges, R1]]
+    results: [{of: TC1, revision: 3, outcome: Pass}]
+  then: fail
+  old: pass
+- id: RD-4
+  fix: D-183
+  check: risks-discharged
+  source: PM §8 (a retracted result no longer counts). D-121 R1
+  counter: true
+  given:
+    scope: [E1]
+    items:
+      E1: {type: Epic, state: Resolved}
+      R1: {type: Risk, state: Active, risk_state: Open}
+      AC1: {type: Acceptance Criterion, state: Ready, revision: 1}
+    links: [[E1, Related, R1], [AC1, Discharges, R1]]
+    verdicts: [{of: AC1, outcome: Met, writer: VE, evidence: inspection, criterion_revision: 1, retracted: true}]
+  then: fail
+  old: pass
+- id: RD-5
+  fix: D-183
+  check: risks-discharged
+  source: twin of RD-1 to RD-4. PM §8
+  given:
+    scope: [E1]
+    items:
+      E1: {type: Epic, state: Resolved}
+      R1: {type: Risk, state: Active, risk_state: Open}
+      TC1: {type: Test Case, state: Ready, revision: 4}
+    links: [[E1, Related, R1], [TC1, Discharges, R1]]
+    results: [{of: TC1, revision: 3, outcome: Fail}, {of: TC1, revision: 4, outcome: Pass}]
+  then: pass
+  old: pass
+- id: RD-7
+  fix: D-183
+  check: risks-discharged
+  source: twin of RD-1 and RD-4 (a criterion's live Met with current evidence). PM §8, §7.3. D-231
+  given:
+    scope: [E1]
+    items:
+      E1: {type: Epic, state: Resolved}
+      R1: {type: Risk, state: Active, risk_state: Open}
+      AC1: {type: Acceptance Criterion, state: Ready, revision: 2}
+    links: [[R1, Related, E1], [AC1, Discharges, R1]]
+    verdicts: [{of: AC1, outcome: Met, writer: VE, evidence: inspection, criterion_revision: 2}]
+  then: pass
+  old: pass
+- id: RD-6
+  fix: D-183
+  check: risks-discharged
+  source: PM §8 population is Risk State Open or Materialized only
+  given:
+    scope: [E1]
+    items:
+      E1: {type: Epic, state: Resolved}
+      R1: {type: Risk, state: Active, risk_state: Mitigated}
+      T1: {type: Task, state: Closed}
+    links: [[E1, Related, R1], [T1, Mitigates, R1]]
+    results: []
+  then: pass
+  old: pass
+
+- id: CM-1
+  fix: D-183
+  check: change-request-merge
+  source: PM §3.18 and §4.18 (only applied Change Set entries count). D-183
+  counter: true
+  given:
+    change_set: [{target: S1, field: Story Points, old: 3, new: 5}]
+    targets: {S1: {fields: {Story Points: 3}, revisions_since_approval: 1}}
+  then: refused
+  old: allowed
+- id: CM-2
+  fix: D-183
+  check: change-request-merge
+  source: PM §3.18 (every entry, not some). D-183
+  counter: true
+  given:
+    change_set: [{target: S1, field: Story Points, old: 3, new: 5, applied: true}, {target: S2, field: Title, old: a, new: b}]
+    targets: {S1: {fields: {Story Points: 5}, revisions_since_approval: 1}, S2: {fields: {Title: a}, revisions_since_approval: 0}}
+  then: refused
+  old: allowed
+- id: CM-3
+  fix: D-183
+  check: change-request-merge
+  source: twin of CM-1 and CM-2. PM §3.18
+  given:
+    change_set: [{target: S1, field: Story Points, old: 3, new: 5, applied: true}, {target: S2, field: Title, old: a, new: b, applied: true}]
+    targets: {S1: {fields: {Story Points: 5}, revisions_since_approval: 1}, S2: {fields: {Title: b}, revisions_since_approval: 1}}
+  then: allowed
+  old: allowed
+
+- id: CR-1
+  fix: D-183
+  check: rel-crs-merged
+  source: PM §6.6 rel-crs-merged (rejected ones do not count). D-183
+  counter: true
+  given:
+    scope: [S1]
+    items:
+      S1: {type: User Story, state: Closed}
+      CR1: {type: Change Request, state: Closed, disposition: Rejected}
+    links: [[CR1, Modifies, S1]]
+  then: pass
+  old: fail
+- id: CR-2
+  fix: D-183
+  check: rel-crs-merged
+  source: twin of CR-1. PM §6.6, through a criterion that Tests a scope item
+  given:
+    scope: [S1]
+    items:
+      S1: {type: User Story, state: Closed}
+      AC1: {type: Acceptance Criterion, state: Ready}
+      CR1: {type: Change Request, state: Approved}
+    links: [[AC1, Tests, S1], [CR1, Modifies, AC1]]
+  then: fail
+  old: fail
+- id: CR-3
+  fix: D-231
+  check: rel-crs-merged
+  source: PM §6.6 rel-crs-merged (partly applied, revoked). D-231
+  counter: true
+  given:
+    scope: [S1]
+    items:
+      S1: {type: User Story, state: Closed}
+      CR1: {type: Change Request, state: Closed, disposition: Revoked, applied_entries: 1}
+      CR2: {type: Change Request, state: Proposed, compensates: CR1}
+    links: [[CR1, Modifies, S1], [CR2, Modifies, S1]]
+  then: fail
+  old: pass
+- id: CR-4
+  fix: D-231
+  check: rel-crs-merged
+  source: twin of CR-3. PM §6.6. D-231
+  given:
+    scope: [S1]
+    items:
+      S1: {type: User Story, state: Closed}
+      CR1: {type: Change Request, state: Closed, disposition: Revoked, applied_entries: 1}
+      CR2: {type: Change Request, state: Closed, disposition: Merged, compensates: CR1}
+    links: [[CR1, Modifies, S1], [CR2, Modifies, S1]]
+  then: pass
+  old: pass
+- id: CR-5
+  fix: D-183
+  check: rel-crs-merged
+  source: PM §6.6. A revoke with no applied entry leaves nothing to restore. D-211
+  given:
+    scope: [S1]
+    items:
+      S1: {type: User Story, state: Closed}
+      CR1: {type: Change Request, state: Closed, disposition: Revoked, applied_entries: 0}
+    links: [[CR1, Modifies, S1]]
+  then: pass
+  old: pass
+
+- id: ID-1
+  fix: D-183
+  check: restore-start
+  source: PM §9.2 (a restore never reissues an id shown outside). D-183. PD 05 recovery
+  counter: true
+  given:
+    reservations: [{from: 1, to: 100, offsite: true}, {from: 101, to: 200, offsite: true}]
+    backup_counter: 90
+    shown: [42, 95, 130]
+  then: safe
+  old: reuse
+- id: ID-4
+  fix: D-183
+  check: restore-start
+  source: twin of ID-1. An id shown outside every stored reservation is reused, which is why show-id (ID-2) refuses it
+  given:
+    reservations: [{from: 1, to: 100, offsite: true}, {from: 101, to: 200, offsite: true}]
+    backup_counter: 90
+    shown: [250]
+  then: reuse
+  old: reuse
+- id: ID-2
+  fix: D-231
+  check: show-id
+  source: PM §9.2 (reservation stored off the home server before the first id shows). D-231
+  counter: true
+  given:
+    reservations: [{from: 1, to: 100, offsite: true}, {from: 101, to: 200, offsite: false}]
+    id: 150
+  then: refused
+  old: allowed
+- id: ID-3
+  fix: D-231
+  check: show-id
+  source: twin of ID-2
+  given:
+    reservations: [{from: 1, to: 100, offsite: true}]
+    id: 50
+  then: allowed
+  old: allowed
+
+- id: RP-1
+  fix: D-231
+  check: replay
+  source: PM §9.2 (replay after a restore). D-231
+  counter: true
+  given: {record: fact, record_epoch: 1, server_epoch: 2}
+  then: inbox
+  old: applied
+- id: RP-2
+  fix: D-231
+  check: replay
+  source: twin of RP-1. PM §9.2 (facts replay directly when no restore came between). D-121 R9
+  given: {record: fact, record_epoch: 2, server_epoch: 2}
+  then: applied
+  old: applied
+- id: RP-3
+  fix: D-231
+  check: replay
+  source: PM §9.2 (state writes go to the inbox). D-121 R9
+  given: {record: state, record_epoch: 2, server_epoch: 2}
+  then: inbox
+  old: inbox
+- id: RP-4
+  fix: D-231
+  check: replay
+  source: PM §9.2 (claims and approvals never queue). D-121 R9
+  given: {record: claim, record_epoch: 1, server_epoch: 2}
+  then: refused
+  old: refused
+
+- id: RP-5
+  fix: D-231
+  check: replay
+  source: PM §9.2 (a runner's queued trusted-run result is held like a connector's fact). D-231
+  counter: true
+  given: {record: fact, writer: runner, record_epoch: 1, server_epoch: 2}
+  then: inbox
+  old: applied
+
+# Gate meaning without a recent fix (D-218). No "old" value: these pin the current reading.
+- id: AM-1
+  check: acs-met
+  source: PM §8 acs-met (a live criterion with no verdict fails)
+  given:
+    scope: [S1]
+    items: {S1: {type: User Story, state: Resolved}, AC1: {type: Acceptance Criterion, state: Ready, revision: 1}}
+    links: [[AC1, Tests, S1]]
+    verdicts: []
+  then: fail
+- id: AM-2
+  check: acs-met
+  source: PM §7.3 (an agent-reported verdict never counts for Closed). D-141
+  given:
+    scope: [S1]
+    items: {S1: {type: User Story, state: Resolved}, AC1: {type: Acceptance Criterion, state: Ready, revision: 1}}
+    links: [[AC1, Tests, S1]]
+    verdicts: [{of: AC1, outcome: Met, writer: agent, evidence: inspection, criterion_revision: 1}]
+  then: fail
+- id: AM-3
+  check: acs-met
+  source: PM §7.3 (Met with a linked Test Case that has a current Pass). D-186
+  given:
+    scope: [S1]
+    items:
+      S1: {type: User Story, state: Resolved}
+      AC1: {type: Acceptance Criterion, state: Ready, revision: 1}
+      TC1: {type: Test Case, state: Ready, revision: 2}
+    links: [[AC1, Tests, S1], [TC1, Tests, AC1]]
+    verdicts: [{of: AC1, outcome: Met, writer: VE, evidence: TC1}]
+    results: [{of: TC1, revision: 2, outcome: Pass}]
+  then: pass
+- id: AM-4
+  check: acs-met
+  source: PM §8 acs-met (evidence not current, §7.3). The Pass is on an older case revision
+  given:
+    scope: [S1]
+    items:
+      S1: {type: User Story, state: Resolved}
+      AC1: {type: Acceptance Criterion, state: Ready, revision: 1}
+      TC1: {type: Test Case, state: Ready, revision: 3}
+    links: [[AC1, Tests, S1], [TC1, Tests, AC1]]
+    verdicts: [{of: AC1, outcome: Met, writer: VE, evidence: TC1}]
+    results: [{of: TC1, revision: 2, outcome: Pass}]
+  then: fail
+- id: AM-5
+  check: acs-met
+  source: PM §7.3 (an inspection record names the criterion revision). The criterion changed after it
+  given:
+    scope: [S1]
+    items: {S1: {type: User Story, state: Resolved}, AC1: {type: Acceptance Criterion, state: Ready, revision: 2}}
+    links: [[AC1, Tests, S1]]
+    verdicts: [{of: AC1, outcome: Met, writer: OP, evidence: inspection, criterion_revision: 1}]
+  then: fail
+- id: AM-6
+  check: acs-met
+  source: PM §8 acs-met (the latest verdict decides)
+  given:
+    scope: [S1]
+    items: {S1: {type: User Story, state: Resolved}, AC1: {type: Acceptance Criterion, state: Ready, revision: 1}}
+    links: [[AC1, Tests, S1]]
+    verdicts: [{of: AC1, outcome: Met, writer: VE, evidence: inspection, criterion_revision: 1}, {of: AC1, outcome: Not met, writer: VE, evidence: inspection, criterion_revision: 1}]
+  then: fail
+- id: AM-7
+  check: acs-met
+  source: PM §8 acs-met (only live criteria). A Closed criterion leaves the population
+  given:
+    scope: [S1]
+    items:
+      S1: {type: User Story, state: Resolved}
+      AC1: {type: Acceptance Criterion, state: Closed, revision: 1}
+      AC2: {type: Acceptance Criterion, state: Ready, revision: 1}
+    links: [[AC1, Tests, S1], [AC2, Tests, S1]]
+    verdicts: [{of: AC2, outcome: Met, writer: VE, evidence: inspection, criterion_revision: 1}]
+  then: pass
+
+- id: RT-1
+  check: rule-t
+  source: PM §7.3 rule T
+  given:
+    scope: [T1]
+    items: {T1: {type: Task, state: In Progress}, TC1: {type: Test Case, state: Ready, revision: 1}}
+    links: [[TC1, Tests, T1]]
+    results: [{of: TC1, revision: 1, outcome: Pass}]
+  then: pass
+- id: RT-2
+  check: rule-t
+  source: PM §7.3 (a Skipped case is never a Pass). D-171
+  given:
+    scope: [T1]
+    items: {T1: {type: Task, state: In Progress}, TC1: {type: Test Case, state: Ready, revision: 1}}
+    links: [[TC1, Tests, T1]]
+    results: [{of: TC1, revision: 1, outcome: Pass}, {of: TC1, revision: 1, outcome: Skipped}]
+  then: fail
+- id: RT-3
+  check: rule-t
+  source: PM §8 rule T (every case that Tests the item needs a Pass)
+  given:
+    scope: [T1]
+    items: {T1: {type: Task, state: In Progress}, TC1: {type: Test Case, state: Ready, revision: 1}, TC2: {type: Test Case, state: Ready, revision: 1}}
+    links: [[TC1, Tests, T1], [TC2, Tests, T1]]
+    results: [{of: TC1, revision: 1, outcome: Pass}]
+  then: fail
+- id: RT-4
+  check: rule-t
+  source: PM §8 (rule T is a coverage check, so an empty population is indeterminate). D-135, D-86
+  given:
+    scope: [T1]
+    items: {T1: {type: Task, state: In Progress}}
+    links: []
+    results: []
+  then: indeterminate
+
+- id: WB-1
+  check: wbs-done
+  source: PM §8 wbs-done (Resolved counts as open)
+  given:
+    scope: [F1]
+    items: {F1: {type: Feature, state: Resolved}, S1: {type: User Story, state: Resolved}}
+    links: [[F1, Child, S1]]
+  then: fail
+- id: WB-2
+  check: wbs-done
+  source: PM §8 wbs-done (all descendants, not only children)
+  given:
+    scope: [E1]
+    items: {E1: {type: Epic, state: Resolved}, F1: {type: Feature, state: Closed}, S1: {type: User Story, state: Active}}
+    links: [[E1, Child, F1], [F1, Child, S1]]
+  then: fail
+- id: WB-3
+  check: wbs-done
+  source: PM §8 wbs-done (Deferred descendants do not count)
+  given:
+    scope: [F1]
+    items: {F1: {type: Feature, state: Resolved}, S1: {type: User Story, state: Closed}, S2: {type: User Story, state: Deferred}}
+    links: [[F1, Child, S1], [F1, Child, S2]]
+  then: pass
+
+- id: DC-1
+  check: defects-closed
+  source: PM §8 defects-closed (Severity 1 and 2 only)
+  given:
+    scope: [S1]
+    items: {S1: {type: User Story, state: Resolved}, B1: {type: Bug, state: Active, severity: 2}}
+    links: [[S1, Child, B1]]
+  then: fail
+- id: DC-2
+  check: defects-closed
+  source: PM §8 defects-closed (an open Severity 3 Bug does not count)
+  given:
+    scope: [S1]
+    items: {S1: {type: User Story, state: Resolved}, B1: {type: Bug, state: Active, severity: 3}, B2: {type: Bug, state: Closed, severity: 1}}
+    links: [[S1, Child, B1], [S1, Child, B2]]
+  then: pass
+- id: DC-3
+  check: defects-closed
+  source: PM §8 defects-closed (Production Bugs whose Found In story is in scope)
+  given:
+    scope: [S1]
+    items: {S1: {type: User Story, state: Closed}, PB1: {type: Production Bug, state: Triaged, severity: 1, found_in: S1}}
+    links: []
+  then: fail
+
+- id: EG-1
+  check: execution-gate
+  source: PM §3.22 (a new gate starts with Outcome Hold; Ready blocks entry to Active). D-144
+  given:
+    scope: [S1]
+    move_to: Active
+    items: {S1: {type: User Story, state: Approved}, G1: {type: Execution Gate, state: Active, gate_kind: Ready, outcomes: [Hold]}}
+    links: [[G1, Gates, S1]]
+  then: fail
+- id: EG-2
+  check: execution-gate
+  source: PM §3.22 (the latest outcome counts)
+  given:
+    scope: [S1]
+    move_to: Active
+    items: {S1: {type: User Story, state: Approved}, G1: {type: Execution Gate, state: Active, gate_kind: Ready, outcomes: [Hold, Go]}}
+    links: [[G1, Gates, S1]]
+  then: pass
+- id: EG-3
+  check: execution-gate
+  source: PM §3.22 (a later Hold after Go blocks again)
+  given:
+    scope: [S1]
+    move_to: Active
+    items: {S1: {type: User Story, state: Approved}, G1: {type: Execution Gate, state: Active, gate_kind: Ready, outcomes: [Go, Hold]}}
+    links: [[G1, Gates, S1]]
+  then: fail
+- id: EG-4
+  check: execution-gate
+  source: PM §3.22 (a Done gate blocks entry to Resolved, not to Active)
+  given:
+    scope: [S1]
+    move_to: Active
+    items: {S1: {type: User Story, state: Approved}, G1: {type: Execution Gate, state: Active, gate_kind: Done, outcomes: [Hold]}}
+    links: [[G1, Gates, S1]]
+  then: pass
+- id: EG-5
+  check: execution-gate
+  source: PM §8 execution-gate (only Active gates)
+  given:
+    scope: [S1]
+    move_to: Active
+    items: {S1: {type: User Story, state: Approved}, G1: {type: Execution Gate, state: Closed, gate_kind: Ready, outcomes: [Hold]}}
+    links: [[G1, Gates, S1]]
+  then: pass
+
+# Move rights, checked against the definition's moves. The expected value is from the prose.
+- id: MV-1
+  check: move-who
+  source: PM §3.16 Risk Retired (one agent cannot empty risks-discharged). D-231
+  given: {type: Risk, to: Retired, actor: AR}
+  then: refused
+- id: MV-2
+  check: move-who
+  source: twin of MV-1. D-231
+  given: {type: Risk, to: Retired, actor: VE}
+  then: allowed
+- id: MV-3
+  check: move-who
+  source: PM §3.16 Accepted needs the operator's approval. D-83
+  given: {type: Risk, to: Accepted, actor: AR}
+  then: refused
+
+# Coverage checks read indeterminate when empty (PM §8, D-135).
+- id: AM-8
+  check: acs-met
+  source: PM §8 empty acs-met with no requirement story reads not applicable. D-233
+  given:
+    scope: [F1]
+    items: {F1: {type: Feature, state: Resolved}}
+    links: []
+  then: not applicable
+- id: AM-10
+  check: acs-met
+  source: PM §8 a requirement story with no live criterion keeps an empty acs-met indeterminate. D-135 D-233
+  given:
+    scope: [F1]
+    items: {F1: {type: Feature, state: Resolved}, S1: {type: User Story, state: Closed, kind: Requirement},
+            S2: {type: User Story, state: Closed, kind: Enabler}}
+    links: [[F1, Child, S1], [F1, Child, S2]]
+  then: indeterminate
+- id: AM-11
+  check: acs-met
+  source: PM §8 a Feature with only Enabler stories and a Spike reads not applicable. D-233
+  given:
+    scope: [F1]
+    items: {F1: {type: Feature, state: Resolved}, S2: {type: User Story, state: Closed, kind: Enabler},
+            K1: {type: Spike, state: Closed}}
+    links: [[F1, Child, S2], [F1, Child, K1]]
+  then: not applicable
+- id: AM-12
+  check: acs-met
+  source: PM §8 acs-met reads the criteria of a Feature's subtree
+  given:
+    scope: [F1]
+    items: {F1: {type: Feature, state: Resolved}, S1: {type: User Story, state: Closed, kind: Requirement},
+            AC1: {type: Acceptance Criterion, state: Ready, revision: 1}}
+    links: [[F1, Child, S1], [AC1, Tests, S1]]
+  then: fail
+
+# Legacy-settled items leave every population except G-IDS and G-REL (PM §8, D-215).
+- id: WB-4
+  check: wbs-done
+  source: PM §8 legacy-settled leaves the population, §3.1 it keeps its mapped state. D-215
+  given:
+    scope: [F1]
+    items: {F1: {type: Feature, state: Resolved}, S0: {type: User Story, state: Resolved, legacy: true}}
+    links: [[F1, Child, S0]]
+  then: pass
+
+# Structural gates (PM §8 G-*).
+- id: GI-1
+  check: G-IDS
+  source: PM §8 G-IDS, §3.4 Requested By
+  given:
+    stakeholders: [SH1]
+    items: {S1: {type: User Story, state: New, kind: Requirement}, AC1: {type: Acceptance Criterion, state: Design}}
+    links: [[AC1, Tests, S1]]
+    refs: [[S1, Requested By, SH1]]
+  then: pass
+- id: GI-2
+  check: G-IDS
+  source: PM §8 G-IDS (a link endpoint is missing)
+  given:
+    items: {AC1: {type: Acceptance Criterion, state: Design}}
+    links: [[AC1, Tests, S9]]
+  then: fail
+- id: GI-3
+  check: G-IDS
+  source: PM §8 G-IDS, §5 an item-reference field is checked like a link. call C20
+  given:
+    stakeholders: [SH1]
+    items: {S1: {type: User Story, state: New, kind: Requirement}}
+    links: []
+    refs: [[S1, Requested By, SH2]]
+  then: fail
+- id: GI-4
+  check: G-IDS
+  source: PM §8 G-IDS (verdict records)
+  given:
+    items: {S1: {type: User Story, state: Active, kind: Requirement}}
+    links: []
+    verdicts: [{of: AC7, writer: VE, outcome: Met, evidence: inspection, criterion_revision: 1}]
+  then: fail
+- id: GI-5
+  check: G-IDS
+  source: PM §8 G-IDS still reads legacy-settled items. D-215
+  given:
+    items: {S0: {type: User Story, state: Closed, disposition: Completed, legacy: true}}
+    links: [[S0, Related, S9]]
+  then: fail
+- id: GR-1
+  check: G-REL
+  source: PM §5 Child, Tests (criterion), Implements rows
+  given:
+    items: {F1: {type: Feature, state: Active}, S1: {type: User Story, state: New, kind: Requirement},
+            AC1: {type: Acceptance Criterion, state: Design}, D1: {type: Decision, state: Approved, tier: Decision}}
+    links: [[F1, Child, S1], [AC1, Tests, S1], [S1, Implements, D1]]
+  then: pass
+- id: GR-2
+  check: G-REL
+  source: PM §5 a criterion Tests only a User Story of kind Requirement or Non-functional. D-61
+  given:
+    items: {S2: {type: User Story, state: New, kind: Enabler}, AC1: {type: Acceptance Criterion, state: Design}}
+    links: [[AC1, Tests, S2]]
+  then: fail
+- id: GR-3
+  check: G-REL
+  source: PM §5 Child (a User Story is the child of a Feature, never of an Epic)
+  given:
+    items: {E1: {type: Epic, state: Active}, S1: {type: User Story, state: New, kind: Requirement}}
+    links: [[E1, Child, S1]]
+  then: fail
+- id: GD-1
+  check: G-DEC-STATUS
+  source: PM §3.15 only Tier Decision is never in Draft
+  given:
+    items: {D1: {type: Decision, state: Draft, tier: ADR}, D2: {type: Decision, state: Approved, tier: Decision}}
+    links: []
+  then: pass
+- id: GD-2
+  check: G-DEC-STATUS
+  source: PM §8 G-DEC-STATUS, §3.15 Tier Decision is never in Draft
+  given:
+    items: {D1: {type: Decision, state: Draft, tier: Decision}}
+    links: []
+  then: fail
+- id: GD-3
+  check: G-DEC-STATUS
+  source: PM §8 G-DEC-STATUS (a state outside the set, e.g. from an import). bad_state skips the name check
+  given:
+    items: {D1: {type: Decision, state: Accepted, tier: ADR, bad_state: true}}
+    links: []
+  then: fail
+- id: GQ-1
+  check: G-REQ-SRC
+  source: PM §8 G-REQ-SRC, §3.4 source fields
+  given:
+    story: S1
+    items: {S1: {type: User Story, state: New, kind: Requirement, source_kind: Brief, source_span: "brief section 2, line 4"}}
+    links: []
+  then: pass
+- id: GQ-2
+  check: G-REQ-SRC
+  source: PM §8 G-REQ-SRC (Source Kind is empty)
+  given:
+    story: S1
+    items: {S1: {type: User Story, state: New, kind: Requirement, source_kind: "", source_span: "brief section 2"}}
+    links: []
+  then: fail
+- id: GQ-3
+  check: G-REQ-SRC
+  source: PM §8 G-REQ-SRC (Source Span is blank)
+  given:
+    story: S1
+    items: {S1: {type: User Story, state: New, kind: Requirement, source_kind: Brief, source_span: "   "}}
+    links: []
+  then: fail
+- id: GT-1
+  check: G-TRACE
+  source: PM §8 G-TRACE
+  given:
+    story: S1
+    items: {F1: {type: Feature, state: Active}, S1: {type: User Story, state: New, kind: Requirement, mvp: true},
+            AC1: {type: Acceptance Criterion, state: Ready}, D1: {type: Decision, state: Approved, tier: Decision}}
+    links: [[F1, Child, S1], [AC1, Tests, S1], [S1, Implements, D1]]
+  then: pass
+- id: GT-2
+  check: G-TRACE
+  source: PM §8 G-TRACE (no parent Feature)
+  given:
+    story: S1
+    items: {S1: {type: User Story, state: New, kind: Requirement, mvp: true},
+            AC1: {type: Acceptance Criterion, state: Ready}, D1: {type: Decision, state: Approved, tier: Decision}}
+    links: [[AC1, Tests, S1], [S1, Implements, D1]]
+  then: fail
+- id: GT-3
+  check: G-TRACE
+  source: PM §8 G-TRACE (no Ready criterion that Tests it)
+  given:
+    story: S1
+    items: {F1: {type: Feature, state: Active}, S1: {type: User Story, state: New, kind: Requirement, mvp: true},
+            AC1: {type: Acceptance Criterion, state: Design}, D1: {type: Decision, state: Approved, tier: Decision}}
+    links: [[F1, Child, S1], [AC1, Tests, S1], [S1, Implements, D1]]
+  then: fail
+- id: GT-4
+  check: G-TRACE
+  source: PM §8 G-TRACE (no decision leg). D-92
+  given:
+    story: S1
+    items: {F1: {type: Feature, state: Active}, S1: {type: User Story, state: New, kind: Requirement, mvp: true},
+            AC1: {type: Acceptance Criterion, state: Ready}}
+    links: [[F1, Child, S1], [AC1, Tests, S1]]
+  then: fail
+- id: GT-5
+  check: G-TRACE
+  source: PM §8 G-TRACE reads only an MVP requirement story; any other reads not applicable. D-232
+  given:
+    story: S1
+    items: {S1: {type: User Story, state: New, kind: Requirement, mvp: false}}
+    links: []
+  then: not applicable
+- id: GT-6
+  check: G-TRACE
+  source: PM §8 G-TRACE, §3.4 an Enabler is not a requirement story. D-232
+  given:
+    story: S1
+    items: {S1: {type: User Story, state: New, kind: Enabler, mvp: true}}
+    links: []
+  then: not applicable
+- id: GC-1
+  check: G-COMPLETE
+  source: PM §8 G-COMPLETE
+  given:
+    item: S1
+    items: {S1: {type: User Story, state: New, kind: Requirement, placeholders: 0, markers: [Q1]},
+            Q1: {type: Issue, state: Active, kind: Question}}
+    links: []
+  then: pass
+- id: GC-2
+  check: G-COMPLETE
+  source: PM §8 G-COMPLETE (a placeholder remains)
+  given:
+    item: S1
+    items: {S1: {type: User Story, state: New, kind: Requirement, placeholders: 1, markers: []}}
+    links: []
+  then: fail
+- id: GC-3
+  check: G-COMPLETE
+  source: PM §8 G-COMPLETE (the marker cites a Closed Question)
+  given:
+    item: S1
+    items: {S1: {type: User Story, state: New, kind: Requirement, placeholders: 0, markers: [Q1]},
+            Q1: {type: Issue, state: Closed, kind: Question, disposition: Answered}}
+    links: []
+  then: fail
+- id: GC-4
+  check: G-COMPLETE
+  source: PM §8 G-COMPLETE (the marker cites an Impediment, not a Question)
+  given:
+    item: S1
+    items: {S1: {type: User Story, state: New, kind: Requirement, placeholders: 0, markers: [Q1]},
+            Q1: {type: Issue, state: Active, kind: Impediment}}
+    links: []
+  then: fail
+
+# Release checks (PM §6.6). "today" and "tag_day" are day numbers; a Waiver expires on its day.
+- id: SV-1
+  check: rel-scope-verified
+  source: PM §6.6 rel-scope-verified
+  given:
+    scope: [S1]
+    items: {S1: {type: User Story, state: Closed, disposition: Completed}}
+    links: []
+  then: pass
+- id: SV-2
+  check: rel-scope-verified
+  source: PM §6.6 rel-scope-verified (Resolved counts as open)
+  given:
+    scope: [S1]
+    items: {S1: {type: User Story, state: Resolved}}
+    links: []
+  then: fail
+- id: SV-3
+  check: rel-scope-verified
+  source: PM §6.6 rel-scope-verified, §6.7 regressed counts as not delivered. D-121 R3
+  given:
+    scope: [S1]
+    items: {S1: {type: User Story, state: Closed, disposition: Completed, regressed: true}}
+    links: []
+  then: fail
+- id: SV-4
+  check: rel-scope-verified
+  source: PM §8 coverage check, empty and applicable. D-135
+  given:
+    scope: []
+    items: {}
+    links: []
+  then: indeterminate
+- id: SV-5
+  check: rel-scope-verified
+  source: PM §8 the exclusion alone empties a coverage check, so it reads not applicable. D-215
+  given:
+    scope: [S0]
+    items: {S0: {type: User Story, state: Closed, disposition: Completed, legacy: true}}
+    links: []
+  then: not applicable
+- id: SV-6
+  check: rel-scope-verified
+  source: PM §8 a Waiver turns a fail into waived, §6.6 it names the release and the check. D-96
+  given:
+    today: 10
+    release: {id: RL1, kind: Release}
+    scope: [S1]
+    items: {S1: {type: User Story, state: Resolved},
+            W1: {type: Waiver, state: Approved, rule: rel-scope-verified, release: RL1, expires: 30}}
+    links: []
+  then: waived
+- id: SV-7
+  check: rel-scope-verified
+  source: PM §6.6 the Waiver must name the check. D-96
+  given:
+    today: 10
+    release: {id: RL1, kind: Release}
+    scope: [S1]
+    items: {S1: {type: User Story, state: Resolved},
+            W1: {type: Waiver, state: Approved, rule: rel-production-bugs, release: RL1, expires: 30}}
+    links: []
+  then: fail
+- id: DR-1
+  check: rel-defects-closed
+  source: PM §6.6 rel-defects-closed
+  given:
+    scope: [S1]
+    items: {S1: {type: User Story, state: Closed, disposition: Completed}, B1: {type: Bug, state: Active, severity: 2}}
+    links: [[S1, Child, B1]]
+  then: fail
+- id: DR-2
+  check: rel-defects-closed
+  source: PM §6.6 rel-defects-closed (Severity 3 is outside the population)
+  given:
+    scope: [S1]
+    items: {S1: {type: User Story, state: Closed, disposition: Completed}, B1: {type: Bug, state: Active, severity: 3}}
+    links: [[S1, Child, B1]]
+  then: pass
+- id: RA-1
+  check: rel-acs-met
+  source: PM §8 rel-acs-met reads not applicable for a Hotfix or Patch. The story in scope makes the kind alone decide (guard only)
+  given:
+    release: {id: RL1, kind: Hotfix}
+    scope: [PB1, S1]
+    items: {PB1: {type: Production Bug, state: Closed, severity: 1}, S1: {type: User Story, state: Closed, kind: Requirement},
+            AC1: {type: Acceptance Criterion, state: Ready, revision: 1}}
+    links: [[AC1, Tests, S1]]
+  then: not applicable
+- id: RA-2
+  check: rel-acs-met
+  source: PM §6.6 rel-acs-met (an expected story of a split requirement is missing from scope). D-122
+  given:
+    release: {id: RL1, kind: Release}
+    manifest: {app: c1, web: w1}
+    scope: [S1]
+    splits: [{criterion: AC9, stories: [S1, S2]}]
+    items: {F1: {type: Feature, state: Active}, S1: {type: User Story, state: Closed}, S2: {type: User Story, state: Resolved},
+            AC9: {type: Acceptance Criterion, state: Ready, revision: 2}}
+    links: [[AC9, Tests, F1]]
+    verdicts: [{of: AC9, writer: VE, outcome: Met, evidence: inspection, criterion_revision: 2, manifest: {app: c1, web: w1}}]
+  then: fail
+- id: RA-3
+  check: rel-acs-met
+  source: twin of RA-2. PM §6.6, §7.3
+  given:
+    release: {id: RL1, kind: Release}
+    manifest: {app: c1, web: w1}
+    scope: [S1, S2]
+    splits: [{criterion: AC9, stories: [S1, S2]}]
+    items: {F1: {type: Feature, state: Active}, S1: {type: User Story, state: Closed}, S2: {type: User Story, state: Closed},
+            AC9: {type: Acceptance Criterion, state: Ready, revision: 2}}
+    links: [[AC9, Tests, F1]]
+    verdicts: [{of: AC9, writer: VE, outcome: Met, evidence: inspection, criterion_revision: 2, manifest: {app: c1, web: w1}}]
+  then: pass
+- id: RA-4
+  check: rel-acs-met
+  source: PM §6.6 rel-acs-met (a live criterion with no verdict)
+  given:
+    release: {id: RL1, kind: Release}
+    scope: [S1]
+    items: {S1: {type: User Story, state: Closed}, AC1: {type: Acceptance Criterion, state: Ready, revision: 1}}
+    links: [[AC1, Tests, S1]]
+  then: fail
+- id: RA-5
+  check: rel-acs-met
+  source: PM §6.6 a coverage check that is empty and applicable blocks Go. D-135 D-233
+  given:
+    release: {id: RL1, kind: Release}
+    scope: [S1]
+    items: {S1: {type: User Story, state: Closed, kind: Requirement}}
+    links: []
+  then: indeterminate
+- id: RA-8
+  check: rel-acs-met
+  source: PM §8 a release scope with no requirement story and no split requirement reads not applicable. D-233
+  given:
+    release: {id: RL1, kind: Release}
+    scope: [S2, B1]
+    items: {S2: {type: User Story, state: Closed, kind: Enabler}, B1: {type: Bug, state: Closed, severity: 2}}
+    links: []
+  then: not applicable
+- id: CE-1
+  check: rel-combined-e2e
+  source: PM §6.6 rel-combined-e2e, §6.5 manifest
+  given:
+    manifest: {app: c1, web: w1}
+    runs: [{manifest: {app: c1, web: w1}, outcome: Pass, trusted: true}]
+  then: pass
+- id: CE-2
+  check: rel-combined-e2e
+  source: PM §6.6 (exactly this manifest), §6.5 a rebuild makes a new candidate. D-175
+  given:
+    manifest: {app: c1, web: w2}
+    runs: [{manifest: {app: c1, web: w1}, outcome: Pass, trusted: true}]
+  then: fail
+- id: CE-3
+  check: rel-combined-e2e
+  source: PM §6.6 the last combined run decides
+  given:
+    manifest: {app: c1, web: w1}
+    runs: [{manifest: {app: c1, web: w1}, outcome: Pass, trusted: true}, {manifest: {app: c1, web: w1}, outcome: Fail, trusted: true}]
+  then: fail
+- id: CE-4
+  check: rel-combined-e2e
+  source: PM §7.3 test output that a consumer attaches is evidence only; the trusted run writes the result. D-134
+  given:
+    manifest: {app: c1, web: w1}
+    runs: [{manifest: {app: c1, web: w1}, outcome: Pass, trusted: false}]
+  then: fail
+- id: CE-5
+  check: rel-combined-e2e
+  source: PM §6.6 a missing run means fix and re-run. D-176
+  given:
+    manifest: {app: c1, web: w1}
+    runs: []
+  then: fail
+- id: CE-6
+  check: rel-combined-e2e
+  source: PM §6.6 never waived. D-176. Guard only, since §3.19 keeps this check off the Rule list
+  given:
+    today: 10
+    release: {id: RL1, kind: Release}
+    manifest: {app: c1, web: w2}
+    runs: [{manifest: {app: c1, web: w1}, outcome: Pass, trusted: true}]
+    items: {W1: {type: Waiver, state: Approved, rule: rel-combined-e2e, release: RL1, expires: 30}}
+  then: fail
+- id: RG-1
+  check: rel-regression-passed
+  source: PM §6.6 rel-regression-passed
+  given:
+    release_ref: release/1.2.0
+    items: {TC1: {type: Test Case, state: Ready, regression: true, test_type: e2e}}
+    results: [{of: TC1, ref: release/1.2.0, outcome: Pass}]
+  then: pass
+- id: RG-2
+  check: rel-regression-passed
+  source: PM §6.6 a Skipped case is never a Pass. D-171
+  given:
+    release_ref: release/1.2.0
+    items: {TC1: {type: Test Case, state: Ready, regression: true, test_type: e2e}}
+    results: [{of: TC1, ref: release/1.2.0, outcome: Skipped}]
+  then: fail
+- id: RG-3
+  check: rel-regression-passed
+  source: PM §6.6 the last run on the release ref
+  given:
+    release_ref: release/1.2.0
+    items: {TC1: {type: Test Case, state: Ready, regression: true, test_type: e2e}}
+    results: [{of: TC1, ref: develop, outcome: Pass}]
+  then: fail
+- id: RG-4
+  check: rel-regression-passed
+  source: PM §6.6 the suite holds no Ready e2e Test Case, §8 an empty regression suite blocks Go
+  given:
+    release_ref: release/1.2.0
+    items: {TC1: {type: Test Case, state: Ready, regression: true, test_type: unit},
+            TC2: {type: Test Case, state: Design, regression: true, test_type: e2e}}
+    results: [{of: TC1, ref: release/1.2.0, outcome: Pass}]
+  then: fail
+- id: SC-1
+  check: rel-sprints-closed
+  source: PM §6.6 rel-sprints-closed (Closed or Cancelled)
+  given:
+    release: {id: RL1, kind: Release}
+    sprints: {SP1: Closed, SP2: Cancelled}
+  then: pass
+- id: SC-2
+  check: rel-sprints-closed
+  source: PM §6.6 rel-sprints-closed
+  given:
+    release: {id: RL1, kind: Release}
+    sprints: {SP1: Closed, SP2: Review}
+  then: fail
+- id: PB-1
+  check: rel-production-bugs
+  source: PM §6.6 rel-production-bugs
+  given:
+    today: 10
+    release: {id: RL1, kind: Release}
+    items: {PB1: {type: Production Bug, state: Active, severity: 1}}
+  then: fail
+- id: PB-2
+  check: rel-production-bugs
+  source: PM §6.6 rel-production-bugs (Severity 3 and Closed are outside)
+  given:
+    today: 10
+    release: {id: RL1, kind: Release}
+    items: {PB1: {type: Production Bug, state: Active, severity: 3}, PB2: {type: Production Bug, state: Closed, severity: 1}}
+  then: pass
+- id: PB-3
+  check: rel-production-bugs
+  source: PM §6.6 unless an approved Waiver names this release, §3.19 waived, never pass. D-96
+  given:
+    today: 10
+    release: {id: RL1, kind: Release}
+    items: {PB1: {type: Production Bug, state: Active, severity: 1},
+            W1: {type: Waiver, state: Approved, rule: rel-production-bugs, release: RL1, expires: 20}}
+  then: waived
+- id: PB-4
+  check: rel-production-bugs
+  source: PM §8 an expired Waiver stops waiving at once. D-121 R3
+  given:
+    today: 10
+    release: {id: RL1, kind: Release}
+    items: {PB1: {type: Production Bug, state: Active, severity: 1},
+            W1: {type: Waiver, state: Approved, rule: rel-production-bugs, release: RL1, expires: 5}}
+  then: fail
+- id: PB-5
+  check: rel-production-bugs
+  source: PM §6.6 the Waiver must name this release
+  given:
+    today: 10
+    release: {id: RL1, kind: Release}
+    items: {PB1: {type: Production Bug, state: Active, severity: 1},
+            W1: {type: Waiver, state: Approved, rule: rel-production-bugs, release: RL0, expires: 20}}
+  then: fail
+- id: PB-6
+  check: rel-production-bugs
+  source: PM §6.5 release checks freeze at the tag; a later expiry never turns them to fail. D-121 R3
+  given:
+    today: 15
+    release: {id: RL1, kind: Release, tag_day: 8}
+    items: {PB1: {type: Production Bug, state: Active, severity: 1},
+            W1: {type: Waiver, state: Approved, rule: rel-production-bugs, release: RL1, expires: 12}}
+  then: waived
+- id: UT-1
+  check: rel-untracked
+  source: PM §6.6 rel-untracked, §6.7 accepted chore and bot allowlist. D-146
+  given:
+    commits: [{id: c1, item: S1}, {id: c2, chore: true}, {id: c3, bot: true}]
+  then: pass
+- id: UT-2
+  check: rel-untracked
+  source: PM §6.6 rel-untracked
+  given:
+    commits: [{id: c1, item: S1}, {id: c4}]
+  then: fail
+- id: UM-1
+  check: rel-unverified-merge
+  source: PM §6.6 rel-unverified-merge (in scope or not). D-189
+  given:
+    commits: [{id: c1, item: S9, unverified: true}]
+  then: fail
+- id: UM-2
+  check: rel-unverified-merge
+  source: PM §6.6 the Verifier checked the merged range
+  given:
+    commits: [{id: c1, item: S9, unverified: true, checked: true}]
+  then: pass
+- id: UM-3
+  check: rel-unverified-merge
+  source: PM §6.6 the operator accepted it
+  given:
+    commits: [{id: c1, item: S9, unverified: true, accepted: true}]
+  then: pass
+- id: UM-4
+  check: rel-unverified-merge
+  source: PM §6.6 a Waiver never clears it. D-189 D-203. Guard only, as CE-6
+  given:
+    today: 10
+    release: {id: RL1, kind: Release}
+    commits: [{id: c1, item: S9, unverified: true}]
+    items: {W1: {type: Waiver, state: Approved, rule: rel-unverified-merge, release: RL1, expires: 30}}
+  then: fail
+- id: HM-1
+  check: rel-hotfix-merged
+  source: PM §6.6 rel-hotfix-merged
+  given:
+    ref_ancestors: [h1, c1]
+    hotfixes: [{tag_commit: h1, after_branch_point: true}]
+  then: pass
+- id: HM-2
+  check: rel-hotfix-merged
+  source: PM §6.6 rel-hotfix-merged, §6.5 a hotfix not merged back blocks the next release. D-121 R7
+  given:
+    ref_ancestors: [c1]
+    hotfixes: [{tag_commit: h1, after_branch_point: true}]
+  then: fail
+- id: ST-1
+  check: rel-scope-in-tag
+  source: PM §6.6 rel-scope-in-tag
+  given:
+    ref_ancestors: [m1, m2]
+    scope: [S1]
+    items: {S1: {type: User Story, state: Closed, merge_commit: m1}}
+    links: []
+  then: pass
+- id: ST-2
+  check: rel-scope-in-tag
+  source: PM §6.6 rel-scope-in-tag. call C69
+  given:
+    ref_ancestors: [m1]
+    scope: [S1, S2]
+    items: {S1: {type: User Story, state: Closed, merge_commit: m1}, S2: {type: User Story, state: Closed, merge_commit: m3}}
+    links: []
+  then: fail
+
+# Added when dropping one clause at a time from the older rules left these clauses untested.
+- id: RD-8
+  check: risks-discharged
+  source: PM §5 Related has no direction, so a Risk that is the source of the link is in the population. D-231
+  given:
+    scope: [E1]
+    items: {E1: {type: Epic, state: Resolved}, R1: {type: Risk, state: Active, risk_state: Open}}
+    links: [[R1, Related, E1]]
+  then: fail
+- id: RD-9
+  check: risks-discharged
+  source: PM §8 only Active Risks are in the population
+  given:
+    scope: [E1]
+    items: {E1: {type: Epic, state: Resolved}, R1: {type: Risk, state: New, risk_state: Open}}
+    links: [[E1, Related, R1]]
+  then: pass
+- id: ID-5
+  fix: D-231
+  check: restore-start
+  source: PM §9.2 the restore sees only reservations stored off the home server. Guard only, as ID-4
+  given:
+    reservations: [{from: 1, to: 100, offsite: true}, {from: 101, to: 200, offsite: false}]
+    shown: [150]
+  then: reuse
+- id: RT-5
+  check: rule-t
+  source: PM §8 a retracted result no longer counts. D-121 R1
+  given:
+    scope: [T1]
+    items: {T1: {type: Task, state: In Progress}, TC1: {type: Test Case, state: Ready, revision: 1}}
+    links: [[TC1, Tests, T1]]
+    results: [{of: TC1, revision: 1, outcome: Pass}, {of: TC1, revision: 1, outcome: Fail, retracted: true}]
+  then: pass
+- id: AM-9
+  check: acs-met
+  source: PM §7.3 the evidence is a Test Case that Tests the criterion. D-186
+  given:
+    scope: [S1]
+    items:
+      S1: {type: User Story, state: Resolved}
+      AC1: {type: Acceptance Criterion, state: Ready, revision: 1}
+      TC2: {type: Test Case, state: Ready, revision: 1}
+      T1: {type: Task, state: Closed}
+    links: [[AC1, Tests, S1], [TC2, Tests, T1]]
+    verdicts: [{of: AC1, outcome: Met, writer: VE, evidence: TC2}]
+    results: [{of: TC2, revision: 1, outcome: Pass}]
+  then: fail
+
+# Added when the advisor review found clauses that neither an example nor a clause-drop version tested.
+- id: RA-6
+  check: rel-acs-met
+  source: PM §6.5 the verdicts bind to the candidate manifest; a new candidate needs a new combined run. D-175
+  given:
+    release: {id: RL1, kind: Release}
+    manifest: {app: c1, web: w2}
+    scope: [S1, S2]
+    splits: [{criterion: AC9, stories: [S1, S2]}]
+    items: {F1: {type: Feature, state: Active}, S1: {type: User Story, state: Closed}, S2: {type: User Story, state: Closed},
+            AC9: {type: Acceptance Criterion, state: Ready, revision: 2}}
+    links: [[AC9, Tests, F1]]
+    verdicts: [{of: AC9, writer: VE, outcome: Met, evidence: inspection, criterion_revision: 2, manifest: {app: c1, web: w1}}]
+  then: fail
+- id: RA-7
+  check: rel-acs-met
+  source: PM §8 rel-acs-met reads not applicable for a Patch. The story in scope makes the kind alone decide (guard only)
+  given:
+    release: {id: RL1, kind: Patch}
+    scope: [PB1, S1]
+    items: {PB1: {type: Production Bug, state: Closed, severity: 1}, S1: {type: User Story, state: Closed, kind: Requirement},
+            AC1: {type: Acceptance Criterion, state: Ready, revision: 1}}
+    links: [[AC1, Tests, S1]]
+  then: not applicable
+- id: SV-8
+  check: rel-scope-verified
+  source: PM §3.19 Approved needs the approval; a Proposed Waiver waives nothing. D-96
+  given:
+    today: 10
+    release: {id: RL1, kind: Release}
+    scope: [S1]
+    items: {S1: {type: User Story, state: Resolved},
+            W1: {type: Waiver, state: Proposed, rule: rel-scope-verified, release: RL1, expires: 30}}
+    links: []
+  then: fail
+- id: SV-9
+  check: rel-scope-verified
+  source: PM §3.1 work dropped from scope (Removed or Cut) never counts as done. D-79
+  given:
+    scope: [S1]
+    items: {S1: {type: User Story, state: Closed, disposition: Removed}}
+    links: []
+  then: fail
+- id: SC-3
+  check: rel-sprints-closed
+  source: PM §8 rel-sprints-closed reads not applicable for a Hotfix or Patch (Release kind only). D-232. Guard only, since a Hotfix has no sprints
+  given:
+    release: {id: RL1, kind: Hotfix}
+    sprints: {SP1: Active}
+  then: not applicable
+- id: GC-5
+  check: G-COMPLETE
+  source: PM §8 G-COMPLETE (the marker cites an id that does not exist)
+  given:
+    item: S1
+    items: {S1: {type: User Story, state: New, kind: Requirement, placeholders: 0, markers: [Q9]}}
+    links: []
+  then: fail
+- id: RG-5
+  check: rel-regression-passed
+  source: PM §3.11 the regression suite holds only Ready cases with Regression = true
+  given:
+    release_ref: release/1.2.0
+    items: {TC1: {type: Test Case, state: Ready, regression: true, test_type: e2e},
+            TC2: {type: Test Case, state: Ready, regression: false, test_type: e2e}}
+    results: [{of: TC1, ref: release/1.2.0, outcome: Pass}]
+  then: pass
+- id: GT-7
+  check: G-TRACE
+  source: PM §8 G-TRACE needs a Ready Acceptance Criterion; a Ready Test Case is not one
+  given:
+    story: S1
+    items: {F1: {type: Feature, state: Active}, S1: {type: User Story, state: New, kind: Requirement, mvp: true},
+            TC1: {type: Test Case, state: Ready}, D1: {type: Decision, state: Approved, tier: Decision}}
+    links: [[F1, Child, S1], [TC1, Tests, S1], [S1, Implements, D1]]
+  then: fail
+
+# Promotion and restore (step 2). Commits are short names; the mirror gives main and the release tag.
+- id: PR-1
+  check: promotion-row
+  source: PM §6.5 Waiting. D-235
+  given: {observable: true, expected_head: e1, tested: t1, main: e1}
+  then: Waiting
+- id: PR-2
+  check: promotion-row
+  source: PM §6.5 Main advanced. D-235
+  given: {observable: true, expected_head: e1, tested: t1, main: t1}
+  then: Main advanced
+- id: PR-3
+  check: promotion-row
+  source: PM §6.5 Tagged; the connector's report was lost, the mirror sees the tag. D-235
+  given: {observable: true, expected_head: e1, tested: t1, main: t1, tag: t1, connector_report: lost}
+  then: Tagged
+- id: PR-4
+  check: promotion-row
+  source: PM §6.5 Diverged. D-179 D-235
+  given: {observable: true, expected_head: e1, tested: t1, main: x9}
+  then: Diverged
+- id: PR-5
+  check: promotion-row
+  source: PM §6.5 Tag elsewhere. D-235
+  given: {observable: true, expected_head: e1, tested: t1, main: x9, tag: x9}
+  then: Tag elsewhere
+- id: PR-6
+  check: promotion-row
+  source: PM §6.5 Unknown is never proof, even when the connector reports a tag. D-171 D-235
+  given: {observable: false, expected_head: e1, tested: t1, main: t1, tag: t1, connector_report: tagged}
+  then: Unknown
+- id: PR-7
+  check: promotion-row
+  source: PM §6.5 the connector's report is a hint; the mirror still shows main at the expected head. call C71 D-235
+  given: {observable: true, expected_head: e1, tested: t1, main: e1, connector_report: tagged}
+  then: Waiting
+- id: RP2-1
+  check: release-promotion
+  source: PM §6.5 every row Tagged makes the release Shipped
+  given: {rows: [Tagged, Tagged]}
+  then: Shipped
+- id: RP2-2
+  check: release-promotion
+  source: PM §6.5 Partially promoted. D-180 D-235
+  given: {rows: [Tagged, Diverged]}
+  then: Partially promoted
+- id: RP2-3
+  check: release-promotion
+  source: PM §6.5 a tag on another commit follows the unapproved-tag rule, whatever the other rows show. D-209 D-236
+  given: {rows: [Tagged, Tag elsewhere]}
+  then: Unapproved tag
+- id: RP2-4
+  check: release-promotion
+  source: PM §6.5 no repo tagged and main diverged, so Go is void and a new candidate is built. D-179
+  given: {rows: [Waiting, Diverged]}
+  then: Go void
+- id: RP2-5
+  check: release-promotion
+  source: PM §6.5 Unknown waits and is never proof. D-235
+  given: {rows: [Tagged, Unknown]}
+  then: In progress
+- id: RM-1
+  check: restore-pick
+  source: PM §9.2 the newest complete recovery manifest whose digests verify. D-234
+  given: {manifests: [{id: m1, complete: true, verifies: true}, {id: m2, complete: true, verifies: true}]}
+  then: m2
+- id: RM-2
+  check: restore-pick
+  source: PM §9.2 an incomplete newest manifest is skipped. D-234
+  given: {manifests: [{id: m1, complete: true, verifies: true}, {id: m2, complete: false, verifies: true}]}
+  then: m1
+- id: RM-3
+  check: restore-pick
+  source: PM §9.2 a manifest whose digests fail is skipped. D-234
+  given: {manifests: [{id: m1, complete: true, verifies: true}, {id: m2, complete: true, verifies: false}]}
+  then: m1
+- id: TR-1
+  check: tag-after-restore
+  source: PM §6.5 Go lost in restore. D-235
+  given: {go_valid: false, on_tested_commit: true, go_pending_at_backup: true}
+  then: Go lost in restore
+- id: TR-2
+  check: tag-after-restore
+  source: PM §6.5 a tag on another commit is an unapproved tag. D-209 D-235
+  given: {go_valid: false, on_tested_commit: false, go_pending_at_backup: true}
+  then: unapproved tag
+- id: TR-3
+  check: tag-after-restore
+  source: PM §6.5 no Go request pending at the backup point. D-209
+  given: {go_valid: false, on_tested_commit: true, go_pending_at_backup: false}
+  then: unapproved tag
+- id: TR-4
+  check: tag-after-restore
+  source: PM §6.5 Go approved before the backup point survives the restore
+  given: {go_valid: true, on_tested_commit: true, go_pending_at_backup: false}
+  then: counts
+- id: PR-8
+  check: promotion-row
+  source: PM §6.5 a tag on the tested commit while main is elsewhere is not Tagged. D-236
+  given: {observable: true, expected_head: e1, tested: t1, main: x9, tag: t1}
+  then: Diverged
+- id: PR-9
+  check: promotion-row
+  source: PM §6.5 Tagged when main is at the tested commit or later on main. D-236
+  given: {observable: true, expected_head: e1, tested: t1, main: m5, main_after_tested: true, tag: t1}
+  then: Tagged
+- id: RP2-6
+  check: release-promotion
+  source: PM §6.5 Go void or cancel after a row is Tagged makes the release partially promoted. D-236
+  given: {rows: [Tagged, Waiting], go_void_or_cancelled: true}
+  then: Partially promoted
+- id: RP2-7
+  check: release-promotion
+  source: PM §6.5 a one-repo release with its tag on another commit. D-209 D-236
+  given: {rows: [Tag elsewhere]}
+  then: Unapproved tag
+- id: RP2-8
+  check: release-promotion
+  source: twin of RP2-6. Without a void or cancel the release waits for the other row
+  given: {rows: [Tagged, Waiting]}
+  then: In progress
+- id: RM-4
+  check: restore-pick
+  source: PM §9.2 no manifest is complete and verifies, so the restore stops and reports it. D-234
+  given: {manifests: [{id: m1, complete: false, verifies: true}, {id: m2, complete: true, verifies: false}]}
+  then: none
+- id: PR-10
+  check: promotion-row
+  source: PM §6.5 the mirror fetched between the tag push and the fast-forward; main has not moved, so the row waits. D-236
+  given: {observable: true, expected_head: e1, tested: t1, main: e1, tag: t1}
+  then: Waiting

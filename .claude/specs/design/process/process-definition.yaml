@@ -1,0 +1,2385 @@
+version: 1
+about: Tamheed Agile Factory process definition (D-204). Source of the process model section 4 tables. Edit here, then run procdef.py render. procdef.py check fails when the tables or the rules disagree.
+actors:
+- CA
+- MA
+- AN
+- PL
+- CU
+- SR
+- AR
+- RM
+- VE
+- OP
+- CI
+- SM
+- SV
+roles:
+- the author
+- the claimer
+- the assignee
+- the claimer of a blocked item
+- any sub-agent
+role_members:
+  any sub-agent:
+  - MA
+  - AN
+  - AR
+  - PL
+  - SM
+  - RM
+  - VE
+  - CU
+  - SR
+  the claimer of a blocked item:
+  - AN
+  - CU
+  - CA
+  - OP
+  the author: []
+  the claimer: []
+  the assignee: []
+approval_codes:
+- codes:
+  - AP-REQ
+  meaning: The requirement stories of one Feature to Approved, each with its Acceptance Criteria to Ready, in one approval. Each story and criterion keeps its own content hash. A later story or criterion goes under a new AP-REQ. A story with no parent Feature gets its own AP-REQ until it joins one. A criterion on a Feature goes to Ready in that Feature's AP-REQ
+  tags: '[D-83] [D-136] [D-227] [D-228]'
+- codes:
+  - AP-DEC
+  - AP-CON
+  meaning: Decision to Approved, Constraint to Approved. A criterion on a Constraint goes to Ready in the Constraint's AP-CON
+  tags: '[D-83] [D-228]'
+- codes:
+  - AP-CR
+  - AP-WV
+  meaning: Change Request to Approved, Waiver to Approved
+  tags: '[D-83]'
+- codes:
+  - AP-RISK
+  - AP-LES
+  meaning: Risk State to Accepted, Lesson into Approved or Promoted, and out of them to Closed. Kind Lesson takes AP-LES only at promotion and when it leaves Promoted (§3.20)
+  tags: '[D-83] [call C21] [D-228]'
+- codes:
+  - AP-EPIC
+  meaning: Epic to Closed (go/no-go). A separate project go/no-go is dropped. When the Epic's go/no-go coincides with a release Go of the same scope, the AP-GO answer gives it, and no separate AP-EPIC is asked
+  tags: '[D-83] [D-109] [D-227]'
+- codes:
+  - AP-GATE
+  meaning: the outcome of a Human Required Execution Gate
+  tags: '[D-110]'
+- codes:
+  - AP-SEAL
+  - AP-CLOSE
+  meaning: Sprint seal (AP-SEAL), and sprint close or cancel (AP-CLOSE). AP-SEAL also covers seal-level changes and non-bug feature work on a release branch (D-149). A sprint whose members are all Done closes with no AP-CLOSE (§6.2)
+  tags: '[D-83] [D-72] [D-109] [D-149] [D-227]'
+  used_outside_section_4: true
+- codes:
+  - AP-GO
+  meaning: Release Go, with the version and the notes in English and Arabic
+  tags: '[D-83] [D-52] [D-81]'
+- codes:
+  - AP-FORCE
+  - AP-PROC
+  meaning: Any forced move, except one that would pass rel-combined-e2e or rel-unverified-merge, or clear an "unapproved tag" mark (§8). Any process change, which includes a repo link to the project, a change to protected connector files and a Flow or Sprint mode switch
+  tags: '[D-83] [D-59] [D-73] [D-132] [D-176] [D-203] [D-209] [call C121] [D-227]'
+  used_outside_section_4: true
+- codes:
+  - AP-FILE
+  meaning: Sending a Feedback report to the feedback server, in the web UI only, with a fresh sign-in
+  tags: '[D-68] [D-248]'
+- codes:
+  - AP-AWAY
+  meaning: 'An away plan: a ranked batch of ready items and up to N sprints sealed in advance. During the plan a close outcome applies automatically only when it matches the plan and the D-120 default rule (§6.2.1)'
+  tags: '[D-131] [D-198]'
+  used_outside_section_4: true
+- codes:
+  - AP-MOVE
+  meaning: Backlog restructuring moves above the project's daily cap (§6.8)
+  tags: '[D-199] [call C104]'
+  used_outside_section_4: true
+- codes:
+  - AP-OPTOUT
+  meaning: A regression opt-out of a Bug's reproducing Test Case, as a one-tap answer in the inbox (§7.4)
+  tags: '[D-200] [call C105]'
+- codes:
+  - AP-OPS
+  meaning: Upgrade, rollback, restore, project move, purge or the final import of a migration, in the web UI only
+  tags: '[D-121 R13] [D-128] [D-240]'
+  used_outside_section_4: true
+types:
+- name: Epic
+  section: '4.1'
+  states: &id001
+  - name: New
+    category: P
+  - name: Approved
+    category: P
+  - name: Active
+    category: IP
+  - name: Resolved
+    category: R
+  - name: Closed
+    category: C
+  moves:
+  - from:
+    - (create)
+    to: New
+    who:
+    - AN
+    - PL
+    - OP
+    rule: Objective
+    approval: 'no'
+    tags: '[call C85] [call C116]'
+  - from:
+    - New
+    to: Approved
+    who:
+    - PL
+    rule: Exit Criteria, at least one child Feature
+    approval: 'no'
+    tags: '[call C85]'
+  - from:
+    - Approved
+    to: Active
+    who:
+    - SV
+    rule: the first child Feature becomes Active
+    approval: 'no'
+    tags: '[call C85]'
+  - from:
+    - Active
+    to: Resolved
+    who:
+    - MA
+    rule: every child Feature Closed
+    approval: 'no'
+    tags: '[call C85]'
+  - from:
+    - Resolved
+    to: Closed
+    who:
+    - VE
+    - OP
+    rule: Epic-scope blocking rules pass, Gate Outcome = Go
+    approval: AP-EPIC, or the coincident AP-GO
+    tags: '[D-83] [D-22] [D-227]'
+  - from:
+    - Resolved
+    to: Active
+    who:
+    - VE
+    rule: a rule fails, or the outcome is Hold or Redirect
+    approval: 'no'
+    tags: '[call C85]'
+  - from:
+    - New
+    - Approved
+    - Active
+    to: Closed
+    to_note: Removed
+    who:
+    - PL
+    rule: Disposition. An approved Epic, or one with an approved descendant, needs a Change Request that Removes it. Open children are moved or closed first
+    approval: AP-CR if approved
+    tags: '[D-124] [D-121 R11]'
+- name: Feature
+  section: '4.2'
+  states: *id001
+  moves:
+  - from:
+    - (create)
+    to: New
+    who:
+    - PL
+    - OP
+    rule: parent Epic, Objective
+    approval: 'no'
+    tags: '[call C85] [call C116]'
+  - from:
+    - New
+    to: Approved
+    who:
+    - PL
+    rule: at least one child User Story or Spike
+    approval: 'no'
+    tags: '[call C85]'
+  - from:
+    - Approved
+    to: Active
+    who:
+    - PL
+    - SV
+    rule: SV moves it when a child becomes Active
+    approval: 'no'
+    tags: '[call C85] [D-227]'
+  - from:
+    - Active
+    to: Resolved
+    who:
+    - MA
+    rule: every child story, Spike and integration Bug Closed
+    approval: 'no'
+    tags: '[call C85] [D-64]'
+  - from:
+    - Resolved
+    to: Closed
+    who:
+    - VE
+    - OP
+    rule: Feature-scope blocking rules pass, not the claimer
+    approval: 'no'
+    tags: '[D-22] [D-47]'
+  - from:
+    - Resolved
+    to: Active
+    who:
+    - VE
+    rule: a rule fails
+    approval: 'no'
+    tags: '[call C85]'
+  - from:
+    - New
+    - Approved
+    - Active
+    to: Closed
+    to_note: Removed
+    who:
+    - PL
+    rule: as Epic
+    approval: AP-CR if approved
+    tags: '[D-124]'
+- name: User Story
+  section: '4.3'
+  states:
+  - name: New
+    category: P
+  - name: Approved
+    category: P
+  - name: Deferred
+    category: P
+  - name: Active
+    category: IP
+  - name: Resolved
+    category: R
+  - name: Closed
+    category: C
+  moves:
+  - from:
+    - (create)
+    to: New
+    who:
+    - AN (requirement)
+    - AR (Non-functional story only, co-authored with AN)
+    - PL (Enabler)
+    - RM (finish story, before candidate preparation)
+    - OP
+    rule: 'Requirement story: Source Kind, Source Span, MVP'
+    approval: 'no'
+    tags: '[call C85] [D-62] [D-179] [D-163] [call C116]'
+  - from:
+    - (create)
+    to: Active
+    to_note: standing Chore enabler
+    who:
+    - SV
+    rule: a repo is linked. No parent Feature, no claim, no seal
+    approval: 'no'
+    tags: '[D-187] [call C91]'
+  - from:
+    - New
+    to: Approved
+    who:
+    - MA
+    rule: 'requirement story: at least one Acceptance Criterion moved to Ready with it, in the AP-REQ of its Feature, or in its own AP-REQ while it has no Feature. Enabler: PL, no approval'
+    approval: AP-REQ
+    tags: '[D-83] [D-227] [D-228]'
+  - from:
+    - New
+    - Approved
+    to: Deferred
+    who:
+    - PL
+    rule: Activation Trigger
+    approval: 'no'
+    tags: '[call C85]'
+  - from:
+    - Deferred
+    to: New
+    who:
+    - PL
+    rule: trigger met
+    approval: 'no'
+    tags: '[call C85]'
+  - from:
+    - Deferred
+    to: Approved
+    who:
+    - PL
+    rule: trigger met, and the approval still binds the current revision
+    approval: 'no'
+    tags: '[call C85]'
+  - from:
+    - Approved
+    to: Active
+    who:
+    - CA
+    - OP
+    rule: 'claim rules (§6.4): exclusive claim, predecessors merged, bound branch. A parent Feature, except for a finish story. Sprint mode: a member of the Active or Review sprint, or on a stabilization list'
+    approval: AP-SEAL if unplanned under S1
+    tags: '[D-102] [D-106] [D-101] [D-72] [D-153] [call C116]'
+  - from:
+    - Active
+    to: Resolved
+    who:
+    - CA
+    - OP (the claimer)
+    rule: pull request open, branch tests pass. Every child Task Closed. Every following child Bug Resolved on this branch. Every other child Bug Closed, or Deferred at Severity 3 or 4
+    approval: 'no'
+    tags: '[D-103] [call C85] [call C52] [call C116]'
+  - from:
+    - Resolved
+    to: Resolved
+    to_note: PR passed
+    who:
+    - VE
+    - OP
+    rule: the Verifier records a PR check. When the Verifier cannot run, the operator may record it in the web UI as "operator-verified". Only a pass lets the hook allow the merge. CA then merges
+    approval: 'no'
+    tags: '[D-103] [D-105] [D-185] [call C51]'
+  - from:
+    - Resolved
+    to: Active
+    who:
+    - VE
+    rule: the PR check or the post-merge run fails, or a child Bug opens. A claim blocked by an earlier failure waits instead (§6.4.1)
+    approval: 'no'
+    tags: '[call C85] [D-227]'
+  - from:
+    - Resolved
+    to: Active
+    who:
+    - CA
+    - OP (the claimer)
+    rule: before the Verifier's PR check passes
+    approval: 'no'
+    tags: '[call C63] [call C116]'
+  - from:
+    - Resolved
+    to: Closed
+    who:
+    - VE
+    - OP
+    rule: not the claimer. Merged into the integration branch, CI run on the merge commit passes. A requirement story needs every live Acceptance Criterion latest Met, with current evidence (§7.3). A requirement story with none live is indeterminate and closes only by force. An Enabler needs its Tasks and an evidence link
+    approval: AP-FORCE if indeterminate
+    tags: '[D-103] [D-47] [D-83] [D-186] [call C85]'
+  - from:
+    - Closed
+    to: Active
+    who:
+    - OP
+    rule: forced reopen only. A Not-met verdict opens a Bug instead
+    approval: AP-FORCE
+    tags: '[D-83] [call C85]'
+  - from:
+    - New
+    - Approved
+    - Deferred
+    - Active
+    to: Closed
+    to_note: Removed or Cut
+    who:
+    - PL
+    rule: Disposition. An approved story, and any sealed member, needs a Change Request that Removes it (Cut). Its claim ends, the main agent asks for push and handoff, and the branch stays
+    approval: AP-CR
+    tags: '[D-124] [D-121 R5] [call C29]'
+  - from:
+    - Closed (Removed)
+    to: New
+    who:
+    - PL
+    rule: reason. A requirement story needs AP-REQ again. The next claim reuses the branch
+    approval: 'no'
+    tags: '[call C62]'
+- name: Task
+  section: '4.4'
+  states:
+  - name: To Do
+    category: P
+  - name: In Progress
+    category: IP
+  - name: Closed
+    category: C
+  moves:
+  - from:
+    - (create)
+    to: To Do
+    who:
+    - CA
+    - PL
+    - OP
+    rule: 'exactly one parent: User Story, Bug, Production Bug or Spike'
+    approval: 'no'
+    tags: '[call C85] [call C116]'
+  - from:
+    - To Do
+    to: In Progress
+    who:
+    - CA
+    - OP
+    rule: 'this actor holds the claim that covers the parent: the parent''s own claim, or the story''s claim for a following Bug. A chore Task needs its own claim'
+    approval: 'no'
+    tags: '[call C52] [D-187] [call C91] [D-153] [call C116]'
+  - from:
+    - In Progress
+    to: To Do
+    who:
+    - CA
+    - OP (the claimer)
+    rule: claim released
+    approval: 'no'
+    tags: '[call C85] [call C116]'
+  - from:
+    - In Progress
+    to: Closed
+    who:
+    - CA
+    - OP (the claimer)
+    rule: 'rule T. A commit or pull request link, or an inspection verdict for Documentation and Research. A chore Task: the claimer, while its claim is `Verifying`. PR check passed, merged, and a pass at the merge commit. This is the one close that a `Verifying` claim allows (§6.4.1)'
+    approval: 'no'
+    tags: '[D-108] [D-85] [D-86] [D-187] [D-203] [call C91] [call C107] [call C116]'
+  - from:
+    - Closed
+    to: In Progress
+    who:
+    - SV
+    rule: a later Fail, or a stale Pass, while the parent is not Closed
+    approval: 'no'
+    tags: '[call C85]'
+  - from:
+    - To Do
+    - In Progress
+    to: Closed
+    to_note: Removed
+    who:
+    - CA
+    - OP (the claimer)
+    - PL
+    rule: reason. The last fix Task of an open Bug cannot be removed
+    approval: 'no'
+    tags: '[call C85] [call C116]'
+- name: Bug
+  section: '4.5'
+  states:
+  - name: New
+    category: P
+  - name: Deferred
+    category: P
+  - name: Active
+    category: IP
+  - name: Resolved
+    category: R
+  - name: Closed
+    category: C
+  moves:
+  - from:
+    - (create)
+    to: New
+    who:
+    - CA
+    - VE
+    - PL
+    - OP
+    - SV
+    rule: parent (§7.1), Severity, Repro Steps, Proposed Cause
+    approval: 'no'
+    tags: '[D-45] [D-64] [call C116]'
+  - from:
+    - New
+    to: Active
+    who:
+    - CA
+    - OP
+    rule: 'Sprint mode: membership (§7.1). Flow mode: a claim. A Bug that follows its parent is worked under the parent''s claim on the parent''s branch. Otherwise it needs its own claim (§6.4)'
+    approval: AP-SEAL if own member under S1
+    tags: '[D-90] [D-89] [D-102] [D-72] [call C52] [call C43] [D-153] [call C116]'
+  - from:
+    - New
+    to: Deferred
+    who:
+    - PL
+    rule: Activation Trigger, Severity 3 or 4 only
+    approval: 'no'
+    tags: '[call C85]'
+  - from:
+    - Deferred
+    to: New
+    who:
+    - PL
+    rule: trigger met
+    approval: 'no'
+    tags: '[call C85]'
+  - from:
+    - Active
+    to: Resolved
+    who:
+    - CA
+    - OP (the claimer)
+    rule: pull request open, branch tests pass. At least one fix Task, all Closed. A reproducing Test Case Tests the Bug
+    approval: 'no'
+    tags: '[D-103] [D-45] [call C116]'
+  - from:
+    - Resolved
+    to: Active
+    who:
+    - VE
+    rule: verification fails
+    approval: 'no'
+    tags: '[call C85]'
+  - from:
+    - Resolved
+    to: Active
+    who:
+    - CA
+    - OP (the claimer)
+    rule: before the Verifier's PR check passes
+    approval: 'no'
+    tags: '[call C63] [call C116]'
+  - from:
+    - Resolved
+    to: Closed
+    to_note: Fixed
+    who:
+    - VE
+    - OP
+    rule: not the fixer. PR check passed, merged, post-merge run passes (rule T). A following Bug closes on its story's merge and run. A Final Cause that VE or OP set while Resolved. The parent story's live criteria still Met
+    approval: 'no'
+    tags: '[D-103] [D-105] [D-64] [D-47] [call C52]'
+  - from:
+    - New
+    - Deferred
+    - Active
+    to: Closed
+    to_note: Won't fix
+    who:
+    - PL
+    rule: Decided By an Approved Decision. A sealed member also needs a Change Request
+    approval: AP-DEC on the Decision
+    tags: '[call C85]'
+  - from:
+    - New
+    to: Closed
+    to_note: Duplicate, Cannot reproduce
+    who:
+    - PL
+    - VE
+    rule: Duplicate Of a Bug, or Resolution text
+    approval: 'no'
+    tags: '[call C85]'
+  - from:
+    - New
+    to: Closed
+    to_note: Void
+    who:
+    - the author
+    rule: nothing depends on it. A voided Severity 1 member ends as Cancelled
+    approval: 'no'
+    tags: '[call C61]'
+  - from:
+    - New
+    - Active
+    to: Closed
+    to_note: Converted
+    who:
+    - VE
+    - OP
+    rule: the cause is a requirement gap or environment (§7.2). VE or OP sets the Final Cause in this move
+    approval: 'no'
+    tags: '[D-64] [D-203] [call C34]'
+- name: Production Bug
+  section: '4.6'
+  states:
+  - name: New
+    category: P
+  - name: Triaged
+    category: P
+  - name: Deferred
+    category: P
+  - name: Active
+    category: IP
+  - name: Resolved
+    category: R
+  - name: Closed
+    category: C
+  moves:
+  - from:
+    - (create)
+    to: New
+    who:
+    - OP
+    - CA
+    - AN
+    rule: Found In Release deployed in the repo of its Area Path, otherwise refused. Repro Steps, Severity
+    approval: 'no'
+    tags: '[D-88] [D-45]'
+  - from:
+    - New
+    to: Triaged
+    who:
+    - AN
+    - AR (design-gap cause)
+    rule: Found In one or more User Stories, or none while the cause is Environment. Reproduction on record. Priority
+    approval: 'no'
+    tags: '[D-112] [call C55] [D-163]'
+  - from:
+    - New
+    to: Closed
+    to_note: Cannot reproduce, Duplicate
+    who:
+    - VE
+    rule: Resolution text, or Duplicate Of a Production Bug. The Analyst makes no close (§3.1)
+    approval: 'no'
+    tags: '[call C85] [D-203] [call C114] [D-227]'
+  - from:
+    - New
+    to: Closed
+    to_note: Void
+    who:
+    - the author
+    - PL (an item that the Analyst created, §3.1)
+    - OP (an item that the Analyst created, §3.1)
+    rule: nothing depends on it
+    approval: 'no'
+    tags: '[call C61] [call C114]'
+  - from:
+    - New
+    - Triaged
+    - Active
+    to: Closed
+    to_note: Converted
+    who:
+    - VE
+    - OP
+    rule: 'VE or OP sets the Final Cause in this move. Requirement gap: the approved new story Derives From it. Environment: a Task or Issue holds the work'
+    approval: 'no'
+    tags: '[D-64] [D-203] [call C34]'
+  - from:
+    - Triaged
+    to: Active
+    who:
+    - CA
+    - OP
+    rule: 'claim rules (§6.4). Sprint mode: a member of the Active sprint, or on a Hotfix or Patch stabilization list. Flow mode: the claim is enough'
+    approval: AP-SEAL to put it on a sprint under S1 or on a Hotfix or Patch list. Severity 1 after the fact
+    tags: '[D-102] [D-72] [D-109] [D-45] [call C43] [D-153] [call C116]'
+  - from:
+    - Triaged
+    to: Deferred
+    who:
+    - PL
+    rule: Activation Trigger, Severity 3 or 4 only
+    approval: 'no'
+    tags: '[call C85]'
+  - from:
+    - Deferred
+    to: Triaged
+    who:
+    - PL
+    rule: trigger met
+    approval: 'no'
+    tags: '[call C85]'
+  - from:
+    - Active
+    to: Resolved
+    who:
+    - CA
+    - OP (the claimer)
+    rule: pull request open, branch tests pass. At least one fix Task, all Closed. A reproducing Test Case Tests it
+    approval: 'no'
+    tags: '[D-103] [D-45] [call C116]'
+  - from:
+    - Resolved
+    to: Active
+    who:
+    - VE
+    rule: verification fails
+    approval: 'no'
+    tags: '[call C85]'
+  - from:
+    - Resolved
+    to: Active
+    who:
+    - CA
+    - OP (the claimer)
+    rule: before the Verifier's PR check passes
+    approval: 'no'
+    tags: '[call C63] [call C116]'
+  - from:
+    - Resolved
+    to: Closed
+    to_note: Fixed
+    who:
+    - VE
+    - OP
+    rule: not the fixer. PR check passed, merged into the merge target (§6.4), post-merge run passes. A Final Cause that VE or OP set while Resolved. The Found In stories' live criteria Met
+    approval: 'no'
+    tags: '[D-103] [D-105] [D-64] [call C49]'
+  - from:
+    - New
+    - Triaged
+    - Deferred
+    to: Closed
+    to_note: Won't fix
+    who:
+    - PL
+    rule: Decided By an Approved Decision
+    approval: AP-DEC on the Decision
+    tags: '[call C85]'
+- name: Spike
+  section: '4.7'
+  states:
+  - name: New
+    category: P
+  - name: Active
+    category: IP
+  - name: Resolved
+    category: R
+  - name: Closed
+    category: C
+  moves:
+  - from:
+    - (create)
+    to: New
+    who:
+    - AR (Experiment, PoC)
+    - AN (Research about needs, users or the domain)
+    - PL
+    - OP
+    rule: parent Feature, Spike Kind
+    approval: 'no'
+    tags: '[call C85] [D-166] [call C116] [D-227]'
+  - from:
+    - New
+    to: Active
+    who:
+    - CA
+    - OP
+    - AN (research kinds)
+    rule: 'claim rules (§6.4). A Spike with code, technical kinds included, runs under a code claim of a consumer agent or the operator. The Architect owns a technical Spike and never claims it (§3.8). AN takes an assignment claim for Research without code. Experiment and PoC: Metric and Threshold'
+    approval: AP-SEAL if unplanned under S1
+    tags: '[D-102] [call C85] [D-72] [D-203] [call C113] [D-153] [call C116]'
+  - from:
+    - Active
+    to: Resolved
+    who:
+    - the claimer
+    rule: 'Outcome not Pending, Findings set, child Tasks Closed. With code: pull request open, branch tests pass'
+    approval: 'no'
+    tags: '[call C85] [D-103]'
+  - from:
+    - Resolved
+    to: Active
+    who:
+    - VE
+    rule: findings rejected
+    approval: 'no'
+    tags: '[call C85]'
+  - from:
+    - Resolved
+    to: Active
+    who:
+    - CA
+    - OP (the claimer)
+    rule: a Spike with code, before the Verifier's PR check passes
+    approval: 'no'
+    tags: '[call C63] [call C116]'
+  - from:
+    - Resolved
+    to: Closed
+    to_note: Completed
+    who:
+    - VE
+    - OP
+    rule: 'not the claimer. A Decision, User Story or Constraint Derives From it. With code: merged, post-merge run passes'
+    approval: 'no'
+    tags: '[D-95] [D-47] [D-103]'
+  - from:
+    - New
+    - Active
+    to: Closed
+    to_note: Abandoned
+    who:
+    - PL
+    - AR (technical kinds)
+    rule: reason. A sealed member follows the seal level
+    approval: AP-SEAL under S1
+    tags: '[call C85] [D-72] [D-166] [call C114]'
+- name: Issue
+  section: '4.8'
+  states:
+  - name: New
+    category: P
+  - name: Active
+    category: IP
+  - name: Resolved
+    category: R
+  - name: Closed
+    category: C
+  moves:
+  - from:
+    - (create)
+    to: New
+    who:
+    - AN
+    - PL (not Impediment, except one with Dependency = true)
+    - CA
+    - OP
+    - SM (Impediment only)
+    rule: 'Issue Kind. Question: Source Kind and Source Span'
+    approval: 'no'
+    tags: '[call C85] [D-117] [D-165] [call C116] [D-227]'
+  - from:
+    - New
+    to: Active
+    who:
+    - AN
+    - PL
+    - SM (Impediment only)
+    rule: 'Question: Assigned To and Due Date'
+    approval: 'no'
+    tags: '[call C85] [D-117]'
+  - from:
+    - Active
+    to: Resolved
+    who:
+    - the assignee (a Question, or an Impediment with Dependency = true)
+    - the claimer of a blocked item (other Impediments)
+    - OP (other Impediments)
+    rule: Resolution. Decided By only when scope or design changes. A sub-agent works under an assignment claim (§6.4.1)
+    approval: 'no'
+    tags: '[D-94] [D-192 B3] [D-203] [call C115] [D-227] [D-228]'
+  - from:
+    - Resolved
+    to: Active
+    who:
+    - VE
+    rule: resolution rejected
+    approval: 'no'
+    tags: '[call C85]'
+  - from:
+    - Resolved
+    to: Closed
+    who:
+    - VE
+    - OP
+    rule: 'not the resolver. A Question closed as Invalidated: a Risk or Issue Derives From it'
+    approval: 'no'
+    tags: '[D-47] [call C24] [D-227]'
+  - from:
+    - New
+    - Active
+    to: Closed
+    to_note: Withdrawn
+    who:
+    - PL
+    - OP
+    rule: reason
+    approval: 'no'
+    tags: '[call C85]'
+- name: Test Plan
+  section: '4.9'
+  states:
+  - name: Active
+    category: IP
+  - name: Closed
+    category: C
+  moves:
+  - from:
+    - (create)
+    to: Active
+    who:
+    - SV
+    rule: a Release iteration is created
+    approval: 'no'
+    tags: '[D-84] [call C12]'
+  - from:
+    - Active
+    to: Closed
+    who:
+    - SV
+    rule: the Release is Deployed (Completed) or Abandoned
+    approval: 'no'
+    tags: '[call C12]'
+- name: Test Suite
+  section: '4.10'
+  states:
+  - name: In Planning
+    category: IP
+  - name: In Progress
+    category: IP
+  - name: Closed
+    category: C
+  moves:
+  - from:
+    - (create)
+    to: In Planning
+    who:
+    - SV
+    - VE
+    - OP
+    rule: a Feature is created (Feature kind), or the project is created (Regression kind)
+    approval: 'no'
+    tags: '[D-84] [call C13] [call C116]'
+  - from:
+    - In Planning
+    to: In Progress
+    who:
+    - SV
+    rule: the first run includes the suite
+    approval: 'no'
+    tags: '[call C12]'
+  - from:
+    - In Planning
+    - In Progress
+    to: Closed
+    who:
+    - SV
+    - PL
+    rule: its Feature is Closed. The regression suite never closes
+    approval: 'no'
+    tags: '[call C12]'
+- name: Test Case
+  section: '4.11'
+  states:
+  - name: Design
+    category: P
+  - name: Ready
+    category: IP
+  - name: Closed
+    category: C
+  moves:
+  - from:
+    - (create)
+    to: Design
+    who:
+    - CA
+    - VE
+    - AN
+    - OP
+    rule: Test Type, a Tests link
+    approval: 'no'
+    tags: '[call C85] [call C116]'
+  - from:
+    - Design
+    to: Ready
+    who:
+    - CA
+    - VE
+    rule: Steps or Automation Ref. A case that VE created or readied reads "Verifier-written" (§3.12)
+    approval: 'no'
+    tags: '[call C85] [D-200] [call C105]'
+  - from:
+    - Ready
+    to: Ready
+    to_note: regression opt-out
+    who:
+    - MA (applies what VE proposes)
+    rule: a Bug's reproducing case, with a reason. Regression becomes false
+    approval: AP-OPTOUT
+    tags: '[D-91] [D-200] [call C105]'
+  - from:
+    - Ready
+    to: Closed
+    to_note: Superseded
+    who:
+    - CA
+    - VE
+    rule: a successor Supersedes it. A Test Case is not approved content
+    approval: 'no'
+    tags: '[call C85] [D-124]'
+  - from:
+    - Ready
+    to: Closed
+    to_note: Retired
+    who:
+    - PL
+    rule: every tested item is Closed, or a reason
+    approval: 'no'
+    tags: '[call C85]'
+  - from:
+    - Design
+    to: Closed
+    to_note: Void
+    who:
+    - the author
+    - PL (a case that the Analyst created, §3.1)
+    - OP (a case that the Analyst created, §3.1)
+    rule: none
+    approval: 'no'
+    tags: '[call C85] [call C114]'
+- name: Shared Steps
+  section: '4.12'
+  states:
+  - name: Design
+    category: P
+  - name: Ready
+    category: IP
+  - name: Closed
+    category: C
+  moves:
+  - from:
+    - (create)
+    to: Design
+    who:
+    - CA
+    - VE
+    - OP
+    rule: Steps
+    approval: 'no'
+    tags: '[call C12] [call C116]'
+  - from:
+    - Design
+    to: Ready
+    who:
+    - CA
+    - VE
+    rule: none
+    approval: 'no'
+    tags: '[call C12]'
+  - from:
+    - Design
+    - Ready
+    to: Closed
+    who:
+    - PL
+    - VE
+    rule: no Ready Test Case uses it
+    approval: 'no'
+    tags: '[call C12]'
+- name: Shared Parameters
+  section: '4.13'
+  states:
+  - name: Active
+    category: IP
+  - name: Closed
+    category: C
+  moves:
+  - from:
+    - (create)
+    to: Active
+    who:
+    - CA
+    - VE
+    - OP
+    rule: Parameters
+    approval: 'no'
+    tags: '[call C12] [call C116]'
+  - from:
+    - Active
+    to: Closed
+    who:
+    - PL
+    - VE
+    rule: no Ready Test Case references it
+    approval: 'no'
+    tags: '[call C12]'
+- name: Acceptance Criterion
+  section: '4.14'
+  states:
+  - name: Design
+    category: P
+  - name: Ready
+    category: IP
+  - name: Closed
+    category: C
+  moves:
+  - from:
+    - (create)
+    to: Design
+    who:
+    - AN
+    - OP
+    rule: Statement, a Tests link
+    approval: 'no'
+    tags: '[call C85] [call C116]'
+  - from:
+    - Design
+    to: Ready
+    who:
+    - MA
+    rule: in the same AP-REQ as its story or Feature, or in a new AP-REQ for a later criterion. A criterion on a Constraint goes to Ready with the Constraint
+    approval: AP-REQ, or AP-CON for a Constraint
+    tags: '[D-83] [D-227] [D-228]'
+  - from:
+    - Ready
+    to: Ready
+    to_note: editorial edit
+    who:
+    - AN
+    rule: the Verifier checks that the meaning is unchanged. The approval record re-binds to the new hash. No AP-SEAL
+    approval: 'no'
+    tags: '[D-137]'
+  - from:
+    - Ready
+    to: Closed
+    to_note: Superseded
+    who:
+    - VE
+    rule: a successor Supersedes it. This changes approved content, so a Change Request covers it, and the seal too
+    approval: AP-CR
+    tags: '[D-124] [D-61] [call C114]'
+  - from:
+    - Ready
+    to: Closed
+    to_note: Retired
+    who:
+    - PL
+    rule: the tested item is Closed, and the criterion is not a regression criterion
+    approval: 'no'
+    tags: '[call C85] [call C15]'
+  - from:
+    - Design
+    to: Closed
+    to_note: Void
+    who:
+    - the author
+    - PL (a criterion that the Analyst created, §3.1)
+    - OP (a criterion that the Analyst created, §3.1)
+    rule: none
+    approval: 'no'
+    tags: '[call C85] [call C114]'
+- name: Decision
+  section: '4.15'
+  states:
+  - name: Draft
+    category: P
+  - name: Proposed
+    category: P
+  - name: Deferred
+    category: P
+  - name: Approved
+    category: IP
+  - name: Implemented
+    category: R
+  - name: Closed
+    category: C
+  moves:
+  - from:
+    - (create)
+    to: Draft
+    who:
+    - AR
+    - OP
+    rule: The Architect, or the operator as product owner, creates and drafts. MA only relays an Architect draft to the operator, who approves
+    approval: 'no'
+    tags: '[call C85] [D-163] [D-203] [D-201] [D-153] [call C116]'
+    to_note: ADR only
+  - from:
+    - (create)
+    to: Proposed
+    who:
+    - AR
+    - OP
+    rule: The Architect, or the operator as product owner, creates and drafts. MA only relays an Architect draft to the operator, who approves
+    approval: 'no'
+    tags: '[call C85] [D-163] [D-203] [D-201] [D-153] [call C116]'
+  - from:
+    - Draft
+    to: Proposed
+    who:
+    - AR
+    - OP (the author)
+    rule: 'ADR: Context, Consequences, Confirmation'
+    approval: 'no'
+    tags: '[call C85] [D-163] [call C116]'
+  - from:
+    - Proposed
+    to: Approved
+    who:
+    - MA
+    rule: ADR content becomes read-only
+    approval: AP-DEC
+    tags: '[D-83] [D-61]'
+  - from:
+    - Proposed
+    to: Deferred
+    who:
+    - AR
+    - OP
+    rule: reason
+    approval: 'no'
+    tags: '[call C85] [D-163]'
+  - from:
+    - Deferred
+    to: Proposed
+    who:
+    - AR
+    - OP
+    rule: reason
+    approval: 'no'
+    tags: '[call C85] [D-163]'
+  - from:
+    - Proposed
+    to: Closed
+    to_note: Rejected
+    who:
+    - OP
+    rule: none
+    approval: 'no'
+    tags: '[call C85]'
+  - from:
+    - Approved
+    to: Implemented
+    who:
+    - VE
+    rule: every item that Implements it is Closed, or the Confirmation check passes
+    approval: 'no'
+    tags: '[call C85]'
+  - from:
+    - Approved
+    - Implemented
+    to: Closed
+    to_note: Superseded
+    who:
+    - SV
+    rule: a successor of the same Tier is Approved and Supersedes it
+    approval: 'no'
+    tags: '[D-61]'
+  - from:
+    - Approved
+    - Implemented
+    to: Closed
+    to_note: Obsolete
+    who:
+    - OP
+    rule: reason
+    approval: AP-FORCE
+    tags: '[call C85]'
+- name: Risk
+  section: '4.16'
+  states:
+  - name: New
+    category: P
+  - name: Active
+    category: IP
+  - name: Closed
+    category: C
+  moves:
+  - from:
+    - (create)
+    to: New
+    who:
+    - AR
+    - CA
+    - OP
+    rule: Probability, Impact
+    approval: 'no'
+    tags: '[call C85] [D-163] [D-153] [call C116]'
+  - from:
+    - New
+    to: Active
+    who:
+    - AR
+    rule: Response Strategy. Risk State = Open
+    approval: 'no'
+    tags: '[call C85] [D-163]'
+  - from:
+    - Risk State Open
+    to: Mitigated
+    who:
+    - VE
+    rule: a Mitigates link from a Closed work item or an Approved Decision
+    approval: 'no'
+    tags: '[call C85]'
+  - from:
+    - Risk State Open
+    to: Materialized
+    who:
+    - AR
+    - VE
+    rule: a Related link to a Bug, Production Bug or Issue
+    approval: 'no'
+    tags: '[D-93] [D-163]'
+  - from:
+    - Risk State Open or Materialized
+    to: Accepted
+    who:
+    - MA
+    rule: none
+    approval: AP-RISK
+    tags: '[D-83]'
+  - from:
+    - Risk State any
+    to: Retired
+    who:
+    - VE
+    rule: the Architect proposes it with a reason that the cause is gone, and the Verifier agrees
+    approval: 'no'
+    tags: '[call C85] [D-163] [D-231]'
+  - from:
+    - Active
+    to: Closed
+    who:
+    - VE
+    rule: Risk State Mitigated, Accepted or Retired, or Discharged By a criterion or test with a latest Met or Pass
+    approval: 'no'
+    tags: '[call C85]'
+  - from:
+    - New
+    to: Closed
+    to_note: Rejected
+    who:
+    - AR
+    - OP
+    rule: Disposition
+    approval: 'no'
+    tags: '[call C85] [D-163]'
+  axes:
+  - name: Risk State
+    values:
+    - Open
+    - Mitigated
+    - Materialized
+    - Accepted
+    - Retired
+- name: Constraint
+  section: '4.17'
+  states:
+  - name: New
+    category: P
+  - name: Approved
+    category: IP
+  - name: Closed
+    category: C
+  moves:
+  - from:
+    - (create)
+    to: New
+    who:
+    - AR
+    - AN
+    - OP
+    rule: Constraint Kind
+    approval: 'no'
+    tags: '[call C85] [D-163] [call C116]'
+  - from:
+    - New
+    to: Approved
+    who:
+    - MA
+    rule: 'Success Metric: Measure and Target. Its criteria in Design go to Ready in the same approval'
+    approval: AP-CON
+    tags: '[D-83] [D-228]'
+  - from:
+    - New
+    to: Closed
+    to_note: Rejected
+    who:
+    - OP
+    rule: none
+    approval: 'no'
+    tags: '[call C85]'
+  - from:
+    - Approved
+    to: Closed
+    to_note: Superseded, Obsolete, Void
+    who:
+    - SV
+    rule: a same-kind successor is Approved and Supersedes it, or a Change Request Removes it at Merged
+    approval: AP-CR on the Change Request
+    tags: '[D-61] [call C85]'
+- name: Change Request
+  section: '4.18'
+  states:
+  - name: Proposed
+    category: P
+  - name: Approved
+    category: IP
+  - name: Closed
+    category: C
+  moves:
+  - from:
+    - (create)
+    to: Proposed
+    who:
+    - PL
+    - AN
+    - MA
+    - CA
+    - OP
+    rule: Decided By, at least one Adds, Modifies or Removes link, and the Change Set (§3.18)
+    approval: 'no'
+    tags: '[D-61] [D-192 B4] [D-203] [call C85] [call C116] [D-227]'
+  - from:
+    - Proposed
+    to: Approved
+    who:
+    - MA
+    rule: none
+    approval: AP-CR
+    tags: '[D-83]'
+  - from:
+    - Proposed
+    to: Closed
+    to_note: Rejected
+    who:
+    - OP
+    rule: none
+    approval: 'no'
+    tags: '[call C85]'
+  - from:
+    - Approved
+    to: Closed
+    to_note: Merged
+    who:
+    - SV
+    rule: every entry of the approved Change Set is applied to its targets (§3.18). Plan Revision + 1
+    approval: 'no'
+    tags: '[D-183] [D-192 B4] [call C85]'
+  - from:
+    - Approved
+    to: Closed
+    to_note: Revoked
+    who:
+    - OP
+    rule: reason. The revoke follows §9.1. Applied entries stay and read "done under a revoked approval". When at least one entry applied, the item reads "partly applied, revoked", and the Planner proposes one compensating Change Request (§3.18)
+    approval: 'no'
+    tags: '[D-192 m1] [D-211] [call C102] [call C123]'
+- name: Waiver
+  section: '4.19'
+  states:
+  - name: Proposed
+    category: P
+  - name: Approved
+    category: IP
+  - name: Closed
+    category: C
+  moves:
+  - from:
+    - (create)
+    to: Proposed
+    who:
+    - PL
+    - MA
+    - VE
+    - OP
+    rule: 'Rule, Justification, Expires. Release check: Applies To Release'
+    approval: 'no'
+    tags: '[D-96] [call C116]'
+  - from:
+    - Proposed
+    to: Approved
+    who:
+    - MA
+    rule: the approver is not the working agent
+    approval: AP-WV
+    tags: '[D-83] [D-96]'
+  - from:
+    - Proposed
+    to: Closed
+    to_note: Rejected
+    who:
+    - OP
+    rule: none
+    approval: 'no'
+    tags: '[call C85]'
+  - from:
+    - Approved
+    to: Closed
+    to_note: Expired
+    who:
+    - SV
+    rule: Expires reached. The check reads fail again
+    approval: 'no'
+    tags: '[D-96] [call C85]'
+  - from:
+    - Approved
+    to: Closed
+    to_note: Revoked
+    who:
+    - OP
+    rule: reason. The revoke follows §9.1. The check reads fail again
+    approval: 'no'
+    tags: '[D-192 m1] [call C102]'
+- name: Lesson
+  section: '4.20'
+  states:
+  - name: Proposed
+    category: P
+  - name: Approved
+    category: IP
+  - name: Promoted
+    category: R
+  - name: Closed
+    category: C
+  moves:
+  - from:
+    - (create)
+    to: Proposed
+    who:
+    - CU
+    - CA
+    - VE
+    - OP
+    rule: 'Statement. Kind Lesson: Learned From or Source Event'
+    approval: 'no'
+    tags: '[D-97] [call C116] [D-227]'
+  - from:
+    - Proposed
+    to: Approved
+    who:
+    - MA
+    rule: Convention and Skill only. Content becomes read-only
+    approval: AP-LES
+    tags: '[D-83] [D-228]'
+    only_kinds:
+    - Convention
+    - Skill
+  - from:
+    - Proposed
+    to: Promoted
+    who:
+    - MA
+    rule: kind Lesson only. A Skill Lesson Derives From it, born Approved. Content becomes read-only
+    approval: AP-LES
+    tags: '[D-228]'
+    only_kinds:
+    - Lesson
+  - from:
+    - Approved
+    to: Promoted
+    who:
+    - MA
+    rule: a Convention. A Skill Lesson Derives From it, born Approved
+    approval: AP-LES
+    tags: '[D-83] [call C85] [D-228]'
+    only_kinds:
+    - Convention
+  - from:
+    - Approved
+    - Promoted
+    to: Closed
+    to_note: Superseded, Obsolete
+    who:
+    - MA
+    rule: reason
+    approval: AP-LES
+    tags: '[call C21]'
+  - from:
+    - Proposed
+    to: Closed
+    to_note: Rejected
+    who:
+    - OP
+    rule: none
+    approval: 'no'
+    tags: '[call C85]'
+  kinds:
+  - Lesson
+  - Convention
+  - Skill
+- name: Deferred Work
+  section: '4.21'
+  states:
+  - name: Open
+    category: P
+  - name: Activated
+    category: IP
+  - name: Closed
+    category: C
+  moves:
+  - from:
+    - (create)
+    to: Open
+    who:
+    - CA
+    - PL
+    - AN
+    - OP
+    rule: Activation Trigger, and a Carries link from the deferring item
+    approval: 'no'
+    tags: '[D-63] [call C116]'
+  - from:
+    - Open
+    to: Activated
+    who:
+    - PL
+    rule: trigger met. A new work item Derives From it
+    approval: 'no'
+    tags: '[D-63] [call C10]'
+  - from:
+    - Activated
+    to: Closed
+    to_note: Done
+    who:
+    - SV
+    rule: the derived item is Closed as delivered
+    approval: 'no'
+    tags: '[call C10]'
+  - from:
+    - Open
+    to: Closed
+    to_note: Won't do, Superseded
+    who:
+    - PL
+    - OP
+    rule: reason. An Invariant At Stake needs OP
+    approval: 'no'
+    tags: '[call C10]'
+- name: Execution Gate
+  section: '4.22'
+  states:
+  - name: New
+    category: P
+  - name: Active
+    category: IP
+  - name: Closed
+    category: C
+  moves:
+  - from:
+    - (create)
+    to: New
+    who:
+    - PL
+    - AN
+    - OP
+    rule: Gate Kind, Definition, Scope
+    approval: 'no'
+    tags: '[D-63]'
+  - from:
+    - New
+    to: Active
+    who:
+    - PL
+    rule: at least one Gates link, or Scope = Project
+    approval: 'no'
+    tags: '[D-144]'
+  - from:
+    - Active
+    to: Active
+    to_note: outcome Hold or Redirect
+    who:
+    - VE (not Human Required)
+    rule: gate-decision event. Redirect needs a Change Request
+    approval: 'no'
+    tags: '[D-144] [D-110]'
+  - from:
+    - Active
+    to: Active
+    to_note: outcome Hold or Redirect
+    who:
+    - OP (Human Required)
+    rule: gate-decision event. Redirect needs a Change Request
+    approval: AP-GATE
+    tags: '[D-144] [D-110]'
+  - from:
+    - Active
+    to: Closed
+    to_note: Passed
+    who:
+    - VE (not Human Required)
+    rule: outcome Go
+    approval: 'no'
+    tags: '[D-144] [D-110]'
+  - from:
+    - Active
+    to: Closed
+    to_note: Passed
+    who:
+    - OP (Human Required)
+    rule: outcome Go
+    approval: AP-GATE
+    tags: '[D-144] [D-110]'
+  - from:
+    - Active
+    to: Closed
+    to_note: Killed
+    who:
+    - OP
+    rule: outcome Kill. A Change Request Removes the gated items
+    approval: AP-CR
+    tags: '[D-144]'
+  - from:
+    - New
+    - Active
+    to: Closed
+    to_note: Superseded, Void
+    who:
+    - PL
+    - OP
+    rule: reason
+    approval: 'no'
+    tags: '[D-144]'
+- name: Feedback
+  section: '4.23'
+  states:
+  - name: Proposed
+    category: P
+  - name: Filing Pending
+    category: P
+  - name: Filed
+    category: IP
+  - name: Received
+    category: IP
+  - name: Accepted
+    category: IP
+  - name: Released
+    category: R
+  - name: Closed
+    category: C
+  moves:
+  - from:
+    - (create)
+    to: Proposed
+    who:
+    - SR (Outbound)
+    - CA (Outbound)
+    - OP (Outbound)
+    - any sub-agent (Outbound)
+    - SV (Inbound intake)
+    rule: report bundle (§10). The Screener redacts it
+    approval: 'no'
+    tags: '[D-67] [call C18] [call C116]'
+  - from:
+    - Proposed
+    to: Filed
+    who:
+    - SV
+    rule: the operator approved the exact text in the web UI. The installation sends the report to the feedback server. Filed = the server's receipt. An item of Feedback Kind Security never takes this move
+    approval: AP-FILE
+    tags: '[D-68] [D-240] [D-248]'
+  - from:
+    - Proposed
+    to: Filed
+    to_note: encrypted route
+    who:
+    - SV
+    rule: Feedback Kind Security only. AP-FILE approved the exact redacted text and the private destination before encryption. The installation encrypts the report and sends it on the separate route. Filed = the server's receipt. A retry sends the stored encrypted bytes under the same request id. The report then uses the same states as an ordinary report. Only maintainers with the security role see it
+    approval: AP-FILE
+    tags: '[D-246] [D-248] [D-249]'
+  - from:
+    - Filed
+    to: Received
+    who:
+    - SV
+    rule: the feedback server reports Received. Only a maintainer role sets it
+    approval: 'no'
+    tags: '[call C18] [D-248]'
+  - from:
+    - Filed
+    to: Accepted
+    who:
+    - SV
+    rule: the feedback server reports Accepted. Only a maintainer role sets it
+    approval: 'no'
+    tags: '[call C18] [D-248]'
+  - from:
+    - Received
+    to: Accepted
+    who:
+    - SV
+    rule: the feedback server reports Accepted. Only a maintainer role sets it
+    approval: 'no'
+    tags: '[D-203] [call C18] [D-248]'
+  - from:
+    - Received
+    to: Closed
+    to_note: Declined
+    who:
+    - SV
+    rule: the feedback server reports Declined. Only a maintainer role sets it
+    approval: 'no'
+    tags: '[call C18] [D-248]'
+  - from:
+    - Accepted
+    to: Released
+    who:
+    - SV
+    rule: the notes of a tagged release name the report id, and the feedback server reports Released. For Feedback Kind Security, Released is set through the maintainer-only record, never through public release notes
+    approval: 'no'
+    tags: '[D-65] [call C18] [D-248] [D-249]'
+  - from:
+    - Released
+    to: Closed
+    to_note: Verified
+    who:
+    - VE
+    - OP
+    rule: re-run on the upgraded version. The reporting installation marks it verified through the feedback server
+    approval: 'no'
+    tags: '[D-66] [D-248]'
+  - from:
+    - Released
+    to: Filed
+    who:
+    - OP
+    rule: the reporting installation reopens it through the feedback server
+    approval: 'no'
+    tags: '[D-248]'
+  - from:
+    - Proposed
+    to: Closed
+    to_note: Rejected, Duplicate, Converted
+    who:
+    - OP
+    rule: 'reason. Local tool: Proposed to Accepted by OP, Closed (Retired) later'
+    approval: 'no'
+    tags: '[call C18]'
+  - from:
+    - Filed
+    - Received
+    - Accepted
+    - Released
+    to: Closed
+    to_note: Withdrawn
+    who:
+    - OP
+    rule: the reporting installation withdraws the report through the feedback server
+    approval: 'no'
+    tags: '[call C18] [D-121 R6] [D-248]'
+  - from:
+    - Proposed
+    to: Filing Pending
+    who:
+    - SV
+    rule: AP-FILE approved the text, and the send failed, the encryption failed, or the feedback server refused the receipt. The installation keeps the report
+    approval: 'no'
+    tags: '[D-121 R15] [call C18] [D-248]'
+  - from:
+    - Filing Pending
+    to: Filed
+    who:
+    - SV
+    rule: a retry under the same request id gets the server's receipt. An identical retry returns the first receipt. Different text under the same request id is refused and needs a new AP-FILE approval and a new request id
+    approval: 'no'
+    tags: '[D-121 R15] [D-248]'
+  - from:
+    - Filing Pending
+    to: Closed
+    to_note: Withdrawn
+    who:
+    - OP
+    rule: feedback sending is off. The report never leaves the installation
+    approval: 'no'
+    tags: '[D-249]'
+  - from:
+    - Filed
+    - Received
+    - Accepted
+    to: the same
+    to_note: no answer
+    who:
+    - SV
+    rule: no maintainer status for 14 days. The operator is told once
+    approval: 'no'
+    tags: '[call C18] [D-240] [D-248]'
+- name: Document (kind Prompt)
+  section: '4.24'
+  states:
+  - name: Draft
+    category: P
+  - name: Approved
+    category: IP
+  - name: Superseded
+    category: C
+  moves:
+  - from:
+    - (create)
+    to: Draft
+    who:
+    - AN
+    - PL
+    - CU
+    - OP
+    rule: Prompt Kind, Body, Epic for a Phase prompt
+    approval: 'no'
+    tags: '[D-111] [call C116]'
+  - from:
+    - Draft
+    to: Approved
+    who:
+    - MA
+    rule: the scans pass
+    approval: operator approval
+    tags: '[D-111] [call C54]'
+  - from:
+    - Approved
+    to: Superseded
+    who:
+    - SV
+    rule: an approved successor Supersedes it
+    approval: 'no'
+    tags: '[D-111]'
+  states_source: the Status field of §3.25. The categories P, IP and C are a builder call (D-229)
+access_matrix:
+  columns:
+  - MA
+  - AN
+  - AR
+  - PL
+  - SM
+  - RM
+  - VE
+  - CU
+  - SR
+  - CA
+  - LT
+  - RN
+  - OP
+  legend: Y = allowed, - = never, P = proposes only, A = only with a live operator approval.
+  rows:
+  - right: Read project items
+    cells:
+      MA: Y
+      AN: Y
+      AR: Y
+      PL: Y
+      SM: Y
+      RM: Y
+      VE: Y
+      CU: Y
+      SR: flagged
+      CA: Y
+      LT: Y
+      RN: '-'
+      OP: Y
+  - right: Create items
+    derived: create
+  - right: Draft Decisions and Risks
+    cells:
+      MA: '-'
+      AN: '-'
+      AR: Y
+      PL: '-'
+      SM: '-'
+      RM: '-'
+      VE: '-'
+      CU: '-'
+      SR: '-'
+      CA: Risk
+      LT: '-'
+      RN: '-'
+      OP: Y
+  - right: Approval moves
+    derived: approval_moves
+  - right: Approve
+    cells:
+      MA: '-'
+      AN: '-'
+      AR: '-'
+      PL: '-'
+      SM: '-'
+      RM: '-'
+      VE: '-'
+      CU: '-'
+      SR: '-'
+      CA: '-'
+      LT: '-'
+      RN: '-'
+      OP: Y
+  - right: Code claim (branch and worktree)
+    cells:
+      MA: '-'
+      AN: '-'
+      AR: '-'
+      PL: '-'
+      SM: '-'
+      RM: '-'
+      VE: '-'
+      CU: '-'
+      SR: '-'
+      CA: Y
+      LT: '-'
+      RN: '-'
+      OP: Y
+  - right: Assignment claim (no code, no branch)
+    cells:
+      MA: '-'
+      AN: Issue, research Spike
+      AR: '-'
+      PL: '-'
+      SM: '-'
+      RM: '-'
+      VE: '-'
+      CU: Lesson
+      SR: '-'
+      CA: '-'
+      LT: '-'
+      RN: '-'
+      OP: '-'
+  - right: Claim a chore Task under the Chore enabler
+    cells:
+      MA: '-'
+      AN: '-'
+      AR: '-'
+      PL: '-'
+      SM: '-'
+      RM: '-'
+      VE: '-'
+      CU: '-'
+      SR: '-'
+      CA: Y
+      LT: '-'
+      RN: '-'
+      OP: Y
+    basis:
+    - 'Task: To Do -> In Progress'
+  - right: Record a PR check
+    cells:
+      MA: '-'
+      AN: '-'
+      AR: '-'
+      PL: '-'
+      SM: '-'
+      RM: '-'
+      VE: Y
+      CU: '-'
+      SR: '-'
+      CA: '-'
+      LT: '-'
+      RN: '-'
+      OP: web, operator-verified
+    basis:
+    - 'User Story: Resolved -> Resolved'
+  - right: Accept an unverified-merge commit for Go
+    cells:
+      MA: '-'
+      AN: '-'
+      AR: '-'
+      PL: '-'
+      SM: '-'
+      RM: '-'
+      VE: check
+      CU: '-'
+      SR: '-'
+      CA: '-'
+      LT: '-'
+      RN: '-'
+      OP: Y
+  - right: Trusted verdict
+    cells:
+      MA: '-'
+      AN: '-'
+      AR: '-'
+      PL: '-'
+      SM: '-'
+      RM: '-'
+      VE: Y
+      CU: '-'
+      SR: '-'
+      CA: '-'
+      LT: '-'
+      RN: result
+      OP: Y
+  - right: Verified state
+    cells:
+      MA: '-'
+      AN: '-'
+      AR: '-'
+      PL: '-'
+      SM: '-'
+      RM: '-'
+      VE: Y
+      CU: '-'
+      SR: '-'
+      CA: '-'
+      LT: '-'
+      RN: '-'
+      OP: Y
+    basis:
+    - 'Epic: Resolved -> Closed'
+    - 'Feature: Resolved -> Closed'
+    - 'User Story: Resolved -> Closed'
+    - 'Bug: Resolved -> Closed'
+    - 'Production Bug: Resolved -> Closed'
+    - 'Spike: Resolved -> Closed'
+  - right: Estimate
+    cells:
+      MA: '-'
+      AN: '-'
+      AR: '-'
+      PL: Y
+      SM: '-'
+      RM: '-'
+      VE: '-'
+      CU: '-'
+      SR: '-'
+      CA: '-'
+      LT: '-'
+      RN: '-'
+      OP: Y
+  - right: Scope proposals
+    cells:
+      MA: '-'
+      AN: '-'
+      AR: '-'
+      PL: Y
+      SM: '-'
+      RM: '-'
+      VE: '-'
+      CU: '-'
+      SR: '-'
+      CA: '-'
+      LT: '-'
+      RN: '-'
+      OP: Y
+  - right: Flow events and reports
+    cells:
+      MA: '-'
+      AN: '-'
+      AR: '-'
+      PL: '-'
+      SM: Y
+      RM: '-'
+      VE: '-'
+      CU: '-'
+      SR: '-'
+      CA: '-'
+      LT: '-'
+      RN: '-'
+      OP: Y
+  - right: Release iteration records
+    cells:
+      MA: '-'
+      AN: '-'
+      AR: '-'
+      PL: '-'
+      SM: '-'
+      RM: Y
+      VE: '-'
+      CU: '-'
+      SR: '-'
+      CA: '-'
+      LT: '-'
+      RN: '-'
+      OP: Y
+  - right: Work the finish story
+    cells:
+      MA: '-'
+      AN: '-'
+      AR: '-'
+      PL: '-'
+      SM: '-'
+      RM: '-'
+      VE: '-'
+      CU: '-'
+      SR: '-'
+      CA: Y
+      LT: '-'
+      RN: '-'
+      OP: Y
+  - right: Coordinate the candidate build
+    cells:
+      MA: '-'
+      AN: '-'
+      AR: '-'
+      PL: '-'
+      SM: '-'
+      RM: Y
+      VE: '-'
+      CU: '-'
+      SR: '-'
+      CA: '-'
+      LT: '-'
+      RN: '-'
+      OP: Y
+  - right: Prepare Go
+    cells:
+      MA: '-'
+      AN: '-'
+      AR: '-'
+      PL: '-'
+      SM: '-'
+      RM: Y
+      VE: '-'
+      CU: '-'
+      SR: '-'
+      CA: '-'
+      LT: '-'
+      RN: '-'
+      OP: '-'
+  - right: Restructure backlog
+    cells:
+      MA: Y up to the cap, A above
+      AN: '-'
+      AR: '-'
+      PL: P
+      SM: '-'
+      RM: '-'
+      VE: '-'
+      CU: '-'
+      SR: '-'
+      CA: '-'
+      LT: '-'
+      RN: '-'
+      OP: Y
+  - right: Regression opt-out
+    cells:
+      MA: A
+      AN: '-'
+      AR: '-'
+      PL: '-'
+      SM: '-'
+      RM: '-'
+      VE: P
+      CU: '-'
+      SR: '-'
+      CA: '-'
+      LT: '-'
+      RN: '-'
+      OP: Y
+  - right: Set the Product Goal
+    cells:
+      MA: '-'
+      AN: '-'
+      AR: '-'
+      PL: '-'
+      SM: '-'
+      RM: '-'
+      VE: '-'
+      CU: '-'
+      SR: '-'
+      CA: '-'
+      LT: '-'
+      RN: '-'
+      OP: Y
+  - right: Final Cause of a Bug
+    cells:
+      MA: '-'
+      AN: '-'
+      AR: '-'
+      PL: '-'
+      SM: '-'
+      RM: '-'
+      VE: Y
+      CU: '-'
+      SR: '-'
+      CA: '-'
+      LT: '-'
+      RN: '-'
+      OP: Y
+    basis:
+    - 'Bug: New, Active -> Closed'
+    - 'Production Bug: New, Triaged, Active -> Closed'
+  - right: 'Resolve an Impediment (one with Dependency = true: its assignee, D-228)'
+    cells:
+      MA: '-'
+      AN: blocked claimer
+      AR: '-'
+      PL: '-'
+      SM: '-'
+      RM: '-'
+      VE: '-'
+      CU: blocked claimer
+      SR: '-'
+      CA: blocked claimer
+      LT: '-'
+      RN: '-'
+      OP: Y
+    basis:
+    - 'Issue: Active -> Resolved'
+  - right: Process, budget, settings
+    cells:
+      MA: A
+      AN: '-'
+      AR: '-'
+      PL: '-'
+      SM: '-'
+      RM: '-'
+      VE: '-'
+      CU: '-'
+      SR: '-'
+      CA: '-'
+      LT: '-'
+      RN: '-'
+      OP: Y
+  extra:
+    Create items:
+      RM: Release
+      LT: batch
+      PL: sprints
+engine_tools:
+- tools: '`approval_request`'
+  who:
+  - MA
+- tools: '`backlog_apply`'
+  who:
+  - MA
+  e4:
+    row: Restructure backlog
+    not: P
+- tools: '`impact_report`'
+  who:
+  - AR
+- tools: '`release_create`, `version_propose`, `notes_draft`'
+  who:
+  - RM
+  e4:
+    row: Release iteration records
+- tools: '`stabilization_set`, `candidate_prepare`, `deploy_record`, `go_prepare`'
+  who:
+  - RM
+  e4:
+    row: Coordinate the candidate build
+- tools: '`combined_run_request`'
+  who:
+  - RM
+- tools: '`estimate_set`'
+  who:
+  - PL
+  e4:
+    row: Estimate
+- tools: '`sprint_create`'
+  who:
+  - PL
+- tools: '`restructure_propose`'
+  who:
+  - PL
+  e4:
+    row: Restructure backlog
+    only: P
+- tools: '`report_write`'
+  who:
+  - SM
+  e4:
+    row: Flow events and reports
+- tools: '`notify`, `impediment_open`, `outcome_propose`, `approval_rank`'
+  who:
+  - SM
+- tools: '`trusted_run_start`'
+  who:
+  - VE
+- tools: '`pr_check_record`'
+  who:
+  - VE
+  - OP
+  e4:
+    row: Record a PR check
+- tools: '`verdict_write`'
+  who:
+  - VE
+  - OP (through the web control plane)
+  e4:
+    row: Trusted verdict
+- tools: '`inspection_record`'
+  who:
+  - VE
+  - OP
+- tools: '`assignment_take`, `assignment_release`'
+  who:
+  - AN
+  - CU
+  e4:
+    row: Assignment claim (no code, no branch)
+- tools: '`screen_text`, `bundle_build`'
+  who:
+  - SR
+- tools: the cost reserve tool (SP1 names it)
+  who:
+  - any sub-agent
+- tools: the cost settle tool (SP1 names it)
+  who:
+  - any sub-agent
+- tools: the Risk Retired proposal tool (SP1 names it)
+  who:
+  - AR

@@ -1,0 +1,9 @@
+# Machine-specific settings (holds this clone's absolute memory path)
+settings.local.json
+# Subagent memory with `memory: local`
+agent-memory-local/
+# Claude-created git worktrees (full checkouts)
+worktrees/
+__pycache__/
+# Local-only files (real field project names)
+local/

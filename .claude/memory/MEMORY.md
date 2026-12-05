@@ -1,0 +1,4 @@
+- [Tamheed Agile Factory design status](tamheed-agile-factory-design-status.md) — where the design stands, spec map, next step
+- [Operator working style](operator-working-style.md) — interview questions, advisor checks, traces, field evidence
+- [Product constraints: open source, one machine](product-constraints-open-source.md) — no paid parts, one machine enough, UI for every setting, Keycloak (2026-12-05)
+- [Final design review page](final-design-review-page.md) — bilingual HLD and LLD page with per-section feedback, due when the design is finished

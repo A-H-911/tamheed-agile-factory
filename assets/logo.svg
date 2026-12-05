@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-labelledby="t">
+  <title id="t">Tamheed Agile Factory</title>
+  <style>
+    .m { fill: #0c6670 } .s { stroke: #0c6670 } .a { fill: #c97a10 }
+    @media (prefers-color-scheme: dark) { .m { fill: #3fb6bf } .s { stroke: #3fb6bf } .a { fill: #f0a63a } }
+  </style>
+  <path class="m" d="M6 48 L22 48 L26 38 L10 38 Z"/>
+  <path class="m" d="M22 36 L38 36 L42 26 L26 26 Z" opacity=".75"/>
+  <path class="a" d="M38 24 L54 24 L58 14 L42 14 Z"/>
+  <path class="s" d="M6 54 L58 54" stroke-width="4" stroke-linecap="round" fill="none"/>
+</svg>

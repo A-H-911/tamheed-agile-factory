@@ -1,0 +1,2 @@
+# Copy the gitignored per-machine settings (memory path) into Claude-created worktrees
+.claude/settings.local.json
