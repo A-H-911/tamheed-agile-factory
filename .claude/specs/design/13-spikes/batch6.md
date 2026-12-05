@@ -80,4 +80,6 @@ Operator answers, 2026-12-05:
 - Q1: (a) web-only approval lets M3 pass when the H.2 limits hold.
 - Q2: (a) `_meta` binding only if S14 proves it; until then the brief-supplied session id.
 
+Inputs given later on 2026-12-05: D3 budget: the operator's Claude Code subscription with its normal limits, with a ceiling per spike counted in sessions, no extra spend. D8 devices: a VM program on this Mac, the Windows machine (operator-run script), an iPhone and/or Android phone, and the operator's tailnet all exist.
+
 Every row is ruled. Recorded as D-253 in `decisions-log.md`.

@@ -53,10 +53,12 @@ header: |
     of R7) and returns its redacted result file. The Windows machine's agent stays query-only. A missing run
     leaves that case unproved.
   - D3: paid model calls use a fixed budget for the spike window on the operator's existing Claude Code sign-in,
-    with a ceiling per spike. The operator sets the amount before the window. At the ceiling the spike stops,
+    with a ceiling per spike. Set on 2026-12-05: the operator's subscription with its normal limits, the ceiling
+    counted in sessions, no extra spend. At the ceiling the spike stops,
     and its open cases are unproved. Cases that need no model run without one. OpenCode uses a local model where
     the model does not matter. OpenCode evidence never certifies Claude Code.
-  - D8: the operator confirms which devices exist (phones, VMs, the tailnet) before the window. A phone case runs
+  - D8: the operator confirms which devices exist (phones, VMs, the tailnet) before the window. Confirmed on
+    2026-12-05: a VM program on this Mac, the Windows machine (operator-run script), a phone, and the tailnet. A phone case runs
     only for a capability that the pilot claims; Funnel only if it is a claimed host exit. A missing device makes
     only that case unproved or not applicable.
   - D2: the ngrok test (S19) measures real use against the 80% limits and simulates the quota refusal and the
@@ -275,11 +277,16 @@ spikes:
     removed: D-246 (N6) removed S5, GitHub issue label retention. Feedback goes to the feedback server.
 
   - id: S22
+    result: "PASS on 2026-12-05, 23 of 23 runs, OpenCode v2.4.3 on macOS (results/S22.md)"
     first: true
     title: OpenCode per-session gate
     question: Does OpenCode give a signal for each new session id before its first tool call, so that the first tracked action waits until that session is initialized (brief, contract test, epoch read)?
-    pass: The signal comes before the first tool call of each new session tried, including sessions started in parallel.
-    bar_open: The number of new sessions and of sessions started in parallel. A race needs many trials.
+    pass: "Fixed on 2026-12-05 before the run [D-253 E7]. On the pinned OpenCode version, 23 sessions: 10 new sessions one after another,
+      10 new sessions in two groups of 5 started together, and 3 resumed sessions. Each prompt asks for one bash command as the first step.
+      A session passes when both hold: (1) a plugin signal that names its session id (chat.message or a session event) arrives before
+      its first tool.execute.before; (2) tool.execute.before receives the session id, and the command starts only after the hook's
+      2-second hold ends (the command prints its own start time). S22 passes when 23 of 23 sessions pass. A session that makes no tool
+      call is retried once, then counts as unproved; any unproved session makes S22 unproved, which counts as fail (D-252 P10)."
     preconditions: R1 ready with a pinned OpenCode, a local model, and a connector stub that logs the signal and each tool call.
     gates: First (PD H.4, D-252 P10)
     milestones: [M3]
