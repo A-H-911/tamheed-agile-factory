@@ -230,7 +230,7 @@ Columns: tools (F.2 groups or engine tools), reads, creates, moves (process mode
 | Merges | Its own pull request, after the PR check passes. The Verifier records it, or the operator records an "operator-verified" check. Only a PR check bound to the head commit satisfies the merge hook. An inspection record never does | [D-105] [D-185] [D-203] |
 | Never | approves, sets a verified state, or writes a trusted verdict | [D-26] [D-47] [D-85] |
 | Never | estimates its own work, or moves items between sprints | [D-116] [D-120] |
-| Never | changes hook scripts, connector settings or MCP files without the operator's approval | [D-132] |
+| Never | changes hook scripts, connector settings, MCP files or the per-host rules file [D-252] without the operator's approval | [D-132] [D-252] |
 
 ### E.3.2 Connector hooks (HK)
 

@@ -1,0 +1,953 @@
+# Consumer-agent coverage grid. Edit this file, then run:
+#   uv run -q --with pyyaml python3 grid.py
+# It checks the grid and writes grid.md. See gaps.md for the gap ids.
+# Status rule: "ruled" when ruled text states the behaviour for the connector of this host
+# (or for both connectors) and the host has a surface of that kind. Where the host has no
+# such surface, the carrier is spike, open or na. Evidence files are never a ruled ref.
+
+surfaces:
+  pointer: The managed 3 to 5 line section in CLAUDE.md (Claude Code) or AGENTS.md (OpenCode)
+  memory: Host memory and instruction files other than the pointer
+  plugin: The connector package, its manifest and its enablement in the repo
+  skills: Skill files that the connector ships or writes
+  commands: Slash commands
+  hooks: Host hook events and plugin event handlers, and the connector command they run
+  mcp: MCP tools as the agent sees them, names and descriptions
+  cli: The connector command that the operator runs (connect, connect --reauth, the local repair page, the loop driver)
+  state: Local state files (repo map, active claim and worktree, epoch, journal, cached policy)
+  creds: Credentials and tokens on the machine
+  text: Agent-facing text (brief, refusals, tool results, handoff text)
+
+hosts: [claude_code, opencode]
+
+phases: [install, orient, work, approve, wait, end, recover, operate]
+
+# Spikes of PD H.4 (S5 was removed by D-246). S22 to S28 come from D-252 (batch5.md Part C, P16).
+spikes: [S1, S2, S3, S4, S6, S7, S8, S9, S10, S11, S12, S13, S14, S15, S16, S17, S18, S19, S20, S21, S22, S23, S24, S25, S26, S27, S28]
+
+# The "needs a hands-on test" items of host-facts.md.
+host_tests:
+  HT-OC-1: OpenCode hook timeout, and what happens when execute.before, context or evaluate throws
+  HT-OC-2: OpenCode hooks in subagent sessions, list_changed, tool-name length, output size
+  HT-CC-1: Claude Code session id as an HTTP MCP header
+  HT-CC-2: Claude Code tool descriptions of a resumed session after servers changed their tools
+  HT-CC-3: Claude Code, whether /resume re-reads CLAUDE.md
+
+rows:
+  # ---------------- install ----------------
+  - id: C-01
+    name: Connector package
+    phase: install
+    sources: [PD F.10, PD C.2.9, SP3 1.1, D-245 N5]
+    claude_code:
+      - {surface: plugin, ref: "PD F.10: plugin taf in the marketplace tamheed-agile-factory", status: ruled}
+    opencode:
+      - {surface: plugin, ref: "PD F.10: npm plugin package with an exact version", status: ruled}
+
+  - id: C-02
+    name: Package integrity on the consumer machine
+    phase: install
+    sources: [PD F.10 Checksums, D-248]
+    claude_code:
+      - {surface: plugin, ref: "D-252 P9: the trusted CLI checks the connector package from signed data outside it, at install, upgrade, connect and each session start", status: ruled}
+    opencode:
+      - {surface: plugin, ref: "D-252 P9: the trusted CLI checks the connector package from signed data outside it, at install, upgrade, connect and each session start", status: ruled}
+
+  - id: C-03
+    name: Enrolment by Keycloak device code, two clients
+    phase: install
+    sources: [PD F.8 Tokens, D-248 C8, D-245 K1, FL-72, SP3 1.1]
+    claude_code:
+      - {surface: cli, ref: "D-252 X2: Keycloak device grant; the client keeps the device code, the screen shows the user code, the operator approves on the signed-in page", status: ruled}
+      - {surface: cli, ref: "D-252 P15: the machine stays not linked until both clients enrol", status: ruled}
+      - {surface: creds, ref: "D-248 C8: MCP and approval credentials, two Keycloak clients", status: spike, spike: S17}
+    opencode:
+      - {surface: cli, ref: "D-252 X2: Keycloak device grant; the client keeps the device code, the screen shows the user code, the operator approves on the signed-in page", status: ruled}
+      - {surface: cli, ref: "D-252 P15: the machine stays not linked until both clients enrol", status: ruled}
+      - {surface: creds, ref: "D-248 C8: MCP and approval credentials, two Keycloak clients", status: spike, spike: S17}
+
+  - id: C-04
+    name: Repo link, intake and entry paths
+    phase: install
+    sources: [FL-28, SP3 1.1, PD C.2.9, D-59, D-218, D-187, D-245 S5]
+    claude_code:
+      - {surface: cli, ref: "FL-28, PD C.2.9: link with AP-PROC, intake, one operation id, Chore enabler, trust choice", status: ruled}
+      - {surface: cli, ref: "SP3 U29: detected intake values proposed", status: open, gap: G-20}
+    opencode:
+      - {surface: cli, ref: "FL-28, PD C.2.9: link with AP-PROC, intake, one operation id, Chore enabler, trust choice", status: ruled}
+      - {surface: cli, ref: "SP3 U29: detected intake values proposed", status: open, gap: G-20}
+
+  - id: C-05
+    name: Host and framework detection
+    phase: install
+    sources: [D-59, PD C.2.9, SP3 U24, D-250 B4-4]
+    claude_code:
+      - {surface: cli, ref: "PD C.2.9: connect detects hosts and frameworks", status: ruled}
+      - {surface: cli, ref: "D-250 B4-4: host version detection", status: spike, spike: S4}
+    opencode:
+      - {surface: cli, ref: "PD C.2.9: connect detects hosts and frameworks", status: ruled}
+      - {surface: cli, ref: "D-250 B4-4: host version detection", status: spike, spike: S3}
+
+  - id: C-06
+    name: Plugin enable committed in the repo
+    phase: install
+    sources: [D-59, PD C.2.9, D-132, D-250 B4-3]
+    claude_code:
+      - {surface: plugin, ref: "D-59, PD C.2.9: committed footprint is the pointer and the plugin enable", status: ruled}
+    opencode:
+      - {surface: plugin, ref: "D-59, PD C.2.9: committed plugin enable; D-250 B4-3: opencode.json is protected", status: ruled}
+
+  - id: C-07
+    name: MCP server and its credential
+    phase: install
+    sources: [PD F.10, PD C.2.9, PD G.2, D-245 K3, PD H.4 S17]
+    claude_code:
+      - {surface: mcp, ref: "PD F.10, PD C.2.9: MCP server taf, remote HTTP, Keycloak sign-in", status: spike, spike: S17}
+      - {surface: creds, ref: "D-252 P11: the host MCP config holds no token; the connector command refreshes tokens", status: ruled}
+      - {surface: creds, ref: "D-252 P11: headersHelper asks the connector command for a fresh token on each connection; a token that expires mid-connection", status: spike, spike: S17}
+    opencode:
+      - {surface: mcp, ref: "PD C.2.9: remote server, Keycloak sign-in", status: spike, spike: S17}
+      - {surface: creds, ref: "D-252 P11: the host MCP config holds no token; the connector command refreshes tokens", status: ruled}
+      - {surface: creds, ref: "per-machine endpoint and credential place", status: open, gap: G-17}
+      - {surface: creds, ref: "D-252 P11: OpenCode OAuth with Keycloak", status: spike, spike: S17}
+
+  - id: C-08
+    name: Pointer in the host instruction file
+    phase: install
+    sources: [D-30, PD C.2.9, SP3 1.1, D-58, D-239, SP3 U27]
+    claude_code:
+      - {surface: pointer, ref: "PD C.2.9: 3-5 marked lines in CLAUDE.md; SP3 1.1: routes epics and claims to the product", status: ruled}
+      - {surface: text, ref: "SP3 U27: pointer text", status: open, gap: G-08}
+    opencode:
+      - {surface: pointer, ref: "PD C.2.9: 3-5 marked lines in AGENTS.md; SP3 1.1: routes epics and claims to the product", status: ruled}
+      - {surface: text, ref: "SP3 U27: pointer text", status: open, gap: G-08}
+
+  - id: C-09
+    name: Connector and repo settings from the central UI
+    phase: install
+    sources: [D-245 U3, PD F.8 Connectors, PD F.4 session_start, D-248, SP3 3.1]
+    claude_code:
+      - {surface: state, ref: "PD F.4 session_start, PD F.8 Connectors: settings sent at session start", status: ruled}
+      - {surface: state, ref: "SP3 3.1: no message reports the last apply", status: open, gap: G-19}
+    opencode:
+      - {surface: state, ref: "PD F.4 session_start, PD F.8 Connectors: settings sent at session start", status: ruled}
+      - {surface: hooks, ref: "D-252 P10: the session's first tracked action waits until it is initialized (settings from session_start)", status: spike, spike: S22}
+      - {surface: state, ref: "SP3 3.1: no message reports the last apply", status: open, gap: G-19}
+
+  - id: C-10
+    name: Network reach of the connector
+    phase: install
+    sources: [D-245 M8, D-248 C9, SP3 6.1]
+    claude_code:
+      - {surface: state, ref: "SP3 6.1: localhost by default, private address when remote access is on", status: ruled}
+    opencode:
+      - {surface: state, ref: "SP3 6.1: localhost by default, private address when remote access is on", status: ruled}
+
+  - id: C-11
+    name: Connector switch from tamheed
+    phase: install
+    sources: [D-240 Q10, D-241 R14, PD D.3.5 P-16, SP3 1.1, FL-52, D-240 Q25]
+    claude_code:
+      - {surface: cli, ref: "D-240 Q10: connect switch mode, every edit as one AP-PROC change after the final import", status: ruled}
+      - {surface: plugin, ref: "D-241 R14: switch passes only when the report shows the tamheed plugin disabled", status: ruled}
+      - {surface: memory, ref: "D-240 Q25: never writes the tamheed heading or span markers", status: ruled}
+    opencode:
+      - {surface: cli, ref: "D-240 Q10: connect switch mode, every edit as one AP-PROC change after the final import", status: ruled}
+      - {surface: plugin, status: na, reason: "tamheed shipped only as a Claude Code plugin (consumer-mechanics-tamheed 4)"}
+      - {surface: memory, ref: "D-240 Q25: never writes the tamheed heading or span markers", status: ruled}
+
+  - id: C-12
+    name: Second machine and extra repo
+    phase: install
+    sources: [D-59, D-240 B5, D-245 U3, PD F.8 Connectors]
+    claude_code:
+      - {surface: cli, ref: "D-59: entry paths extra repo and second machine; D-245 U3: add-a-machine screen", status: ruled}
+      - {surface: creds, ref: "D-240 B5: each machine's token is its own actor", status: ruled}
+    opencode:
+      - {surface: cli, ref: "D-59: entry paths extra repo and second machine; D-245 U3: add-a-machine screen", status: ruled}
+      - {surface: creds, ref: "D-240 B5: each machine's token is its own actor", status: ruled}
+
+  - id: C-13
+    name: Windows consumer machine
+    phase: install
+    sources: [PD H.4 S6, SP3 U19]
+    claude_code:
+      - {surface: hooks, ref: "PD H.4 S6: worktrees, long paths, hooks, line endings", status: spike, spike: S6}
+    opencode:
+      - {surface: hooks, ref: "PD H.4 S6: worktrees, long paths, hooks, line endings", status: spike, spike: S6}
+
+  # ---------------- orient ----------------
+  - id: C-14
+    name: Brief at session start
+    phase: orient
+    sources: [D-30, PD C.2.9, PD F.4 session_start, F.2.1, FL-45]
+    claude_code:
+      - {surface: hooks, ref: "PD C.2.9: SessionStart command hook fetches the brief", status: ruled}
+      - {surface: mcp, ref: "F.2.1 brief_read", status: ruled}
+    opencode:
+      - {surface: plugin, ref: "PD C.2.9: plugin setup puts the brief in session instructions", status: ruled}
+      - {surface: hooks, ref: "D-252 P10: the session's first tracked action waits until it is initialized (brief)", status: spike, spike: S22}
+      - {surface: mcp, ref: "F.2.1 brief_read", status: ruled}
+
+  - id: C-15
+    name: Brief content
+    phase: orient
+    sources: [D-30, F.2.1, PD D.3.1 M-24, D-111, D-240 U21, D-147, PD G.3, PM §9.2]
+    claude_code:
+      - {surface: text, ref: "F.2.1, D-30: item, obligations, lessons, notices; D-111 prompt roster; D-240 U21 nudges", status: ruled}
+      - {surface: text, ref: "line budget value and order", status: open, gap: G-08}
+    opencode:
+      - {surface: text, ref: "F.2.1, D-30: item, obligations, lessons, notices; D-111 prompt roster; D-240 U21 nudges", status: ruled}
+      - {surface: text, ref: "line budget value and order", status: open, gap: G-08}
+
+  - id: C-16
+    name: Chat-capture contract test at each host session start
+    phase: orient
+    sources: [D-250 B4-6, D-74, PD F.4 contract_report, SP3 1.1, PD H.4 S4]
+    claude_code:
+      - {surface: hooks, ref: "D-250 B4-6, PD F.4 contract_report: runs at each host session start", status: ruled}
+      - {surface: hooks, ref: "PD H.4 S4: the contract test itself", status: spike, spike: S4}
+    opencode:
+      - {surface: hooks, ref: "D-252 P10: the session's first tracked action waits until it is initialized (contract test of B4-6)", status: spike, spike: S22}
+      - {surface: hooks, ref: "PD H.4 S4: the contract test itself", status: spike, spike: S4}
+
+  - id: C-17
+    name: Enforcement-hook self-check at session start
+    phase: orient
+    sources: [PM §9.2, SP3 1.1, D-121 R8]
+    claude_code:
+      - {surface: hooks, ref: "PM §9.2: a contract check per enforcement hook kind at each host session start", status: ruled}
+      - {surface: hooks, ref: "D-252 P8: a failed or missing self-check quarantines the session on the server", status: ruled}
+    opencode:
+      - {surface: hooks, ref: "D-252 P10: the session's first tracked action waits until it is initialized (enforcement-hook self-check)", status: spike, spike: S22}
+      - {surface: hooks, ref: "D-252 P8: a failed or missing self-check quarantines the session on the server", status: ruled}
+
+  - id: C-18
+    name: Loaded scope, versions and host floor
+    phase: orient
+    sources: [SP3 1.1, PM §9.2, D-250 B4-4, PD C.2.9, F.11, D-192, D-252 L1]
+    claude_code:
+      - {surface: hooks, ref: "SP3 1.1: reports install scope, connector and host version; user scope refused", status: ruled}
+      - {surface: state, ref: "D-250 B4-4: host-floor table in the signed release bundle", status: ruled}
+      - {surface: text, ref: "D-252 L1: below the host floor or not in the floor table, the sessions are quarantined on the server, not soft enforced", status: ruled}
+    opencode:
+      - {surface: hooks, ref: "D-252 P10: the session's first tracked action waits until it is initialized (scope and version report)", status: spike, spike: S22}
+      - {surface: hooks, ref: "what user scope means on OpenCode", status: open, gap: G-18}
+      - {surface: state, ref: "D-250 B4-4: host-floor table in the signed release bundle", status: ruled}
+      - {surface: text, ref: "D-252 L1: below the host floor or not in the floor table, the sessions are quarantined on the server, not soft enforced", status: ruled}
+
+  - id: C-19
+    name: Server epoch check
+    phase: orient
+    sources: [PD F.4, D-240 Q1, D-241 R1, D-248 C8, FL-35]
+    claude_code:
+      - {surface: state, ref: "PD F.4: store the highest epoch, refuse a lower one before the first write", status: ruled}
+      - {surface: mcp, ref: "D-252 P5: each MCP write carries the client's high-water epoch; a lower-epoch server refuses it", status: ruled}
+    opencode:
+      - {surface: state, ref: "PD F.4: store the highest epoch, refuse a lower one before the first write", status: ruled}
+      - {surface: hooks, ref: "D-252 P10: the session's first tracked action waits until it is initialized (epoch read)", status: spike, spike: S22}
+      - {surface: mcp, ref: "D-252 P5: each MCP write carries the client's high-water epoch; a lower-epoch server refuses it", status: ruled}
+
+  - id: C-20
+    name: Bind MCP calls to the host session
+    phase: orient
+    sources: [PD F.2, D-240 U4, D-241, PD H.4 S14]
+    claude_code:
+      - {surface: mcp, ref: "PD F.2: session id and connector version as MCP headers", status: spike, spike: [S14, HT-CC-1]}
+      - {surface: mcp, ref: "D-241: fallback, claim tools take a brief-supplied session id", status: ruled}
+    opencode:
+      - {surface: mcp, ref: "PD F.2: session id and connector version as MCP headers", status: spike, spike: S14}
+      - {surface: mcp, ref: "D-241: fallback, claim tools take a brief-supplied session id", status: ruled}
+
+  - id: C-21
+    name: Unreachable level cached on the machine
+    phase: orient
+    sources: [D-11, D-240 U8, PD F.4]
+    claude_code:
+      - {surface: state, ref: "D-240 U8: level from session_start, cached; with no cache the connector blocks", status: ruled}
+    opencode:
+      - {surface: state, ref: "D-240 U8: level from session_start, cached; with no cache the connector blocks", status: ruled}
+      - {surface: hooks, ref: "D-252 P10: the session's first tracked action waits until it is initialized (cached levels)", status: spike, spike: S22}
+
+  - id: C-22
+    name: Drift report of protected files
+    phase: orient
+    sources: [D-132, PD F.4 drift_report, SP3 U23]
+    claude_code:
+      - {surface: hooks, ref: "PD F.4 drift_report: at connector start and on a timer", status: ruled}
+      - {surface: hooks, ref: "D-252 P16: a helper process per host session runs the drift timer", status: spike, spike: S27}
+      - {surface: hooks, ref: "SP3 U23: drift timer interval", status: open, gap: G-13}
+    opencode:
+      - {surface: hooks, ref: "D-252 P10: the session's first tracked action waits until it is initialized (drift report)", status: spike, spike: S22}
+      - {surface: hooks, ref: "D-252 P16: a helper process per host session runs the drift timer", status: spike, spike: S27}
+      - {surface: hooks, ref: "SP3 U23: drift timer interval", status: open, gap: G-13}
+
+  - id: C-23
+    name: Resume after a host restart
+    phase: orient
+    sources: [D-30, PD F.11, PD D.3.5 P-33, PM §6.4.1]
+    claude_code:
+      - {surface: hooks, ref: "brief and claim after SessionStart with source resume", status: open, gap: G-05}
+      - {surface: mcp, ref: "PD F.11: an older listing gets 'tools changed, restart the host session'", status: ruled}
+      - {surface: memory, ref: "PD C.2.9: pointer in CLAUDE.md, on a resumed session", status: spike, spike: HT-CC-3}
+    opencode:
+      - {surface: hooks, status: na, reason: "OpenCode has no resume hook (host-facts 2, 4)"}
+      - {surface: plugin, ref: "brief and claim after run --continue", status: open, gap: G-05}
+      - {surface: mcp, ref: "PD F.11: an older listing gets 'tools changed, restart the host session'", status: ruled}
+
+  - id: C-24
+    name: Claim continuity across sessions
+    phase: orient
+    sources: [PM §6.4.1, F.2.4 claim_resume, D-102]
+    claude_code:
+      - {surface: mcp, ref: "D-252 P12: a new session takes an Active claim at once only with proof that the old session ended, or its handoff; else lease end or forced takeover", status: ruled}
+      - {surface: state, ref: "session id of a resumed session", status: open, gap: G-05}
+      - {surface: mcp, ref: "D-252 X8 (read with D-192 B3): each session holds at most one code claim and each code claim binds its own worktree; assignment claims never block a session; a write from a session that does not hold the claim is refused by session id; no trustworthy session id refuses tracked writes", status: ruled}
+    opencode:
+      - {surface: mcp, ref: "D-252 P12: a new session takes an Active claim at once only with proof that the old session ended, or its handoff; else lease end or forced takeover", status: ruled}
+      - {surface: state, ref: "session id of a resumed session", status: open, gap: G-05}
+      - {surface: mcp, ref: "D-252 X8 (read with D-192 B3): each session holds at most one code claim and each code claim binds its own worktree; assignment claims never block a session; a write from a session that does not hold the claim is refused by session id; no trustworthy session id refuses tracked writes", status: ruled}
+
+  - id: C-25
+    name: Compaction, what is kept, and re-orientation after it
+    phase: orient
+    sources: [PD D.3.3 P-09, D-42]
+    claude_code:
+      - {surface: hooks, ref: "brief again after SessionStart with source compact", status: open, gap: G-06}
+      - {surface: text, ref: "PD D.3.3 P-09: the next brief shows the compaction handoff", status: ruled}
+    opencode:
+      - {surface: hooks, ref: "brief again after the compaction hook", status: open, gap: G-06}
+      - {surface: text, ref: "PD D.3.3 P-09: the next brief shows the compaction handoff", status: ruled}
+
+  - id: C-26
+    name: Abnormal exit or crash, and the next session
+    phase: orient
+    sources: [D-42, PM §6.4.1, PM §6.4.2, D-121 R4]
+    claude_code:
+      - {surface: text, ref: "D-42: server-written handoff in the next brief; PM §6.4.2: the brief lists the rescue ref", status: ruled}
+      - {surface: state, ref: "PM §6.4.1: a client outage lets the lease expire", status: ruled}
+    opencode:
+      - {surface: text, ref: "D-42: server-written handoff in the next brief; PM §6.4.2: the brief lists the rescue ref", status: ruled}
+      - {surface: state, ref: "PM §6.4.1: a client outage lets the lease expire", status: ruled}
+
+  # ---------------- work ----------------
+  - id: C-27
+    name: Host memory the product writes or never writes
+    phase: work
+    sources: [D-59, D-30, D-240 Q25, D-252 L2]
+    claude_code:
+      - {surface: memory, ref: "D-252 P4: the pointer, promoted lesson files and one rules file; never auto memory, other instruction files, global files or user text; never reads or scans private host memory. D-252 L2: the rules file is committed beside the pointer, D-132 class one, bundled into the upgrade approval; a user edit stops and shows the drift", status: ruled}
+    opencode:
+      - {surface: memory, ref: "D-252 P4: the pointer, promoted lesson files and one rules file; never auto memory, other instruction files, global files or user text; never reads or scans private host memory. D-252 L2: the rules file is committed beside the pointer, D-132 class one, bundled into the upgrade approval; a user edit stops and shows the drift", status: ruled}
+
+  - id: C-28
+    name: Connector skills
+    phase: work
+    sources: [D-252 P3, PD D.3.5 P-34, F-03, SP3 3.1, SP3 U27]
+    claude_code:
+      - {surface: skills, ref: "D-252 P3: no cap on product skills; each one earns its place in review", status: ruled}
+      - {surface: skills, ref: "which skills, model-invoked or command-only", status: open, gap: G-09}
+    opencode:
+      - {surface: skills, ref: "D-252 P3: no cap on product skills; each one earns its place in review", status: ruled}
+      - {surface: skills, ref: "which skills, model-invoked or command-only", status: open, gap: G-09}
+
+  - id: C-29
+    name: Promoted skill lesson files
+    phase: work
+    sources: [PM §3.20, PD D.3.2 P-31, PD E.2.6]
+    claude_code:
+      - {surface: skills, ref: "PM §3.20 [call C85]: the server holds the skill text, the connector writes the file", status: ruled}
+      - {surface: skills, ref: "D-252 P3, P4: no cap; the connector writes the promoted lesson files in host memory", status: ruled}
+      - {surface: skills, ref: "when they are written; load on demand and context budget (D-252 P3 LLD items)", status: open, gap: G-09}
+    opencode:
+      - {surface: skills, ref: "PM §3.20 [call C85]: the server holds the skill text, the connector writes the file", status: ruled}
+      - {surface: skills, ref: "D-252 P3, P4: no cap; the connector writes the promoted lesson files in host memory", status: ruled}
+      - {surface: skills, ref: "when they are written; load on demand and context budget (D-252 P3 LLD items)", status: open, gap: G-09}
+
+  - id: C-30
+    name: Slash commands and kickoff prompts
+    phase: work
+    sources: [F-03, D-111, PM §3.25, PD D.3.6 CA-05]
+    claude_code:
+      - {surface: commands, ref: "no ruled consumer command", status: open, gap: G-10}
+      - {surface: text, ref: "PM §3.25: the brief lists the approved-prompt roster; no kickoff unless Approved", status: ruled}
+    opencode:
+      - {surface: commands, ref: "no ruled consumer command", status: open, gap: G-10}
+      - {surface: text, ref: "PM §3.25: the brief lists the approved-prompt roster; no kickoff unless Approved", status: ruled}
+
+  - id: C-31
+    name: Prompt-submit event
+    phase: work
+    sources: [PD F.4, D-240 U10]
+    claude_code:
+      - {surface: hooks, ref: "UserPromptSubmit: not in F.4", status: open, gap: G-12}
+    opencode:
+      - {surface: hooks, ref: "prompt hook: not in F.4", status: open, gap: G-12}
+
+  - id: C-32
+    name: Edit and write gating (hard block)
+    phase: work
+    sources: [PD C.2.9, PD F.4 pre_tool, PM §6.4.3, D-10, D-29, D-57, D-101, D-104, D-240 U9]
+    claude_code:
+      - {surface: hooks, ref: "PD C.2.9: PreToolUse deny; PM §6.4.3 scope", status: ruled}
+      - {surface: hooks, ref: "D-252 X3: onFailure block on every enforcement hook, proved per host version", status: spike, spike: S24}
+      - {surface: state, ref: "D-240 U9: per-repo source path lists from intake", status: ruled}
+    opencode:
+      - {surface: hooks, ref: "PD C.2.9: permission evaluate hook deny; fail-closed", status: spike, spike: [S3, HT-OC-1]}
+      - {surface: state, ref: "D-240 U9: per-repo source path lists from intake", status: ruled}
+
+  - id: C-33
+    name: Shell gating of commit, push, merge and tag
+    phase: work
+    sources: [PD F.4 pre_tool, PM §6.4.2, D-121 R4, PD G.3]
+    claude_code:
+      - {surface: hooks, ref: "PD F.4 pre_tool: before a shell commit, push, merge or tag; names the claim id", status: ruled}
+      - {surface: text, ref: "PD G.3 hook bypass: shell edits past the matcher are a residual risk", status: ruled}
+      - {surface: hooks, ref: "D-252 P13: a compound shell command that the classifier (the connector pre_tool, apply M7) cannot read is refused in a tracked session", status: ruled}
+    opencode:
+      - {surface: hooks, ref: "PD F.4 pre_tool on the OpenCode shell hook", status: spike, spike: S3}
+      - {surface: text, ref: "PD G.3 hook bypass: shell edits past the matcher are a residual risk", status: ruled}
+      - {surface: hooks, ref: "D-252 P13: a compound shell command that the classifier (the connector pre_tool, apply M7) cannot read is refused in a tracked session", status: ruled}
+
+  - id: C-34
+    name: Non-Active claim writes and the rescue ref
+    phase: work
+    sources: [PM §6.4.2, PD F.2, D-121 R4]
+    claude_code:
+      - {surface: hooks, ref: "PM §6.4.2: only the four listed writes on a non-Active claim", status: ruled}
+    opencode:
+      - {surface: hooks, ref: "PM §6.4.2: only the four listed writes on a non-Active claim", status: spike, spike: S3}
+
+  - id: C-35
+    name: Merge gate and release-finish checks
+    phase: work
+    sources: [SP3 1.1, D-105, D-185, D-179, D-123, D-240 U13]
+    claude_code:
+      - {surface: hooks, ref: "SP3 1.1: merge only the head with a PR pass; tag refused while Go is void; expected main head", status: ruled}
+    opencode:
+      - {surface: hooks, ref: "SP3 1.1: merge only the head with a PR pass; tag refused while Go is void; expected main head", status: spike, spike: S3}
+
+  - id: C-36
+    name: Protected files
+    phase: work
+    sources: [D-70, D-132, D-250 B4-3, PD C.2.9, PD F.4]
+    claude_code:
+      - {surface: hooks, ref: "D-70, D-132: settings, hook scripts, MCP files need approval; the pointer opens with an active item", status: ruled}
+      - {surface: plugin, ref: "D-132: drift hash reports every change", status: ruled}
+    opencode:
+      - {surface: hooks, ref: "D-250 B4-3: block changes to opencode.json(c) at any depth and plugin folders", status: spike, spike: S3}
+      - {surface: plugin, ref: "D-250 B4-3: fallback drift hash before a commit stops tracked work (session-start part: C-22)", status: ruled}
+
+  - id: C-37
+    name: Post-tool facts and agent hours
+    phase: work
+    sources: [PD F.4 post_tool, D-71, D-107, D-240 U10]
+    claude_code:
+      - {surface: hooks, ref: "PD F.4 post_tool; D-240 U10: gaps between hook events, each capped at 5 minutes", status: ruled}
+    opencode:
+      - {surface: hooks, ref: "PD F.4 post_tool; D-240 U10: gaps between hook events, each capped at 5 minutes", status: ruled}
+
+  - id: C-38
+    name: git_ping after push, merge or tag
+    phase: work
+    sources: [PD F.4 git_ping, D-56]
+    claude_code:
+      - {surface: hooks, ref: "PD F.4 git_ping", status: ruled}
+    opencode:
+      - {surface: hooks, ref: "PD F.4 git_ping", status: ruled}
+
+  - id: C-39
+    name: Claim and worktree setup
+    phase: work
+    sources: [F.2.4, PD F.4, D-240 U6, D-250 B4-2, PD C.2.9, D-104, SP3 U20]
+    claude_code:
+      - {surface: mcp, ref: "F.2.4 claim_take: claim id, lease end, branch, worktree name", status: ruled}
+      - {surface: hooks, ref: "PD F.4: worktree setup acknowledgment, safe to repeat, gives the claim id", status: ruled}
+      - {surface: hooks, ref: "D-252 P18: tracked writes wait until the session works in the claim's worktree; else a new session there takes over (P12)", status: ruled}
+      - {surface: hooks, ref: "setup trigger and worktree location", status: open, gap: G-14}
+      - {surface: state, ref: "D-252 X8 (read with D-192 B3): each code claim binds its own worktree; the session id fences writes (S14, brief-supplied id as fallback)", status: ruled}
+    opencode:
+      - {surface: mcp, ref: "F.2.4 claim_take: claim id, lease end, branch, worktree name", status: ruled}
+      - {surface: hooks, ref: "PD F.4: worktree setup acknowledgment, safe to repeat, gives the claim id", status: ruled}
+      - {surface: hooks, ref: "D-252 P18: tracked writes wait until the session works in the claim's worktree; else a new session there takes over (P12)", status: ruled}
+      - {surface: hooks, ref: "setup trigger and worktree location", status: open, gap: G-14}
+      - {surface: state, ref: "D-252 X8 (read with D-192 B3): each code claim binds its own worktree; the session id fences writes (S14, brief-supplied id as fallback)", status: ruled}
+
+  - id: C-40
+    name: Worktree mapping and cleanup
+    phase: work
+    sources: [PD C.2.9, D-218, D-245 X5, D-192]
+    claude_code:
+      - {surface: state, ref: "PD C.2.9: git common directory, else the remote URL", status: ruled}
+      - {surface: hooks, ref: "PD C.2.9: cleanup after Closed plus retention; unpushed commits keep it", status: ruled}
+      - {surface: hooks, ref: "what process runs the cleanup", status: open, gap: G-13}
+    opencode:
+      - {surface: state, ref: "PD C.2.9: git common directory, else the remote URL", status: ruled}
+      - {surface: hooks, ref: "PD C.2.9: cleanup after Closed plus retention; unpushed commits keep it", status: ruled}
+      - {surface: hooks, ref: "what process runs the cleanup", status: open, gap: G-13}
+
+  - id: C-41
+    name: Bound-branch repair
+    phase: work
+    sources: [PM §6.4.3]
+    claude_code:
+      - {surface: hooks, ref: "PM §6.4.3 [call C66]: recreate the branch, or 'rename the branch back to <name>'", status: ruled}
+    opencode:
+      - {surface: hooks, ref: "PM §6.4.3 [call C66]: recreate the branch, or 'rename the branch back to <name>'", status: spike, spike: S3}
+
+  - id: C-42
+    name: MCP read group
+    phase: work
+    sources: [F.2.1, FL-01]
+    claude_code:
+      - {surface: mcp, ref: "F.2.1: item_get to approval_status; reads stay open below the floor", status: ruled}
+    opencode:
+      - {surface: mcp, ref: "F.2.1: item_get to approval_status; reads stay open below the floor", status: ruled}
+
+  - id: C-43
+    name: MCP plan group
+    phase: work
+    sources: [F.2.2, FL-02, D-202]
+    claude_code:
+      - {surface: mcp, ref: "F.2.2 whats_next: never claims; queue-age advice", status: ruled}
+    opencode:
+      - {surface: mcp, ref: "F.2.2 whats_next: never claims; queue-age advice", status: ruled}
+
+  - id: C-44
+    name: MCP write group
+    phase: work
+    sources: [F.2.3, PD F.2, FL-03, D-31]
+    claude_code:
+      - {surface: mcp, ref: "F.2.3: revision named, request id, claim id, all-or-nothing batch", status: ruled}
+    opencode:
+      - {surface: mcp, ref: "F.2.3: revision named, request id, claim id, all-or-nothing batch", status: ruled}
+
+  - id: C-45
+    name: MCP claim group
+    phase: work
+    sources: [F.2.4, FL-04]
+    claude_code:
+      - {surface: mcp, ref: "F.2.4: claim_take, claim_heartbeat, claim_resume, claim_release", status: ruled}
+    opencode:
+      - {surface: mcp, ref: "F.2.4: claim_take, claim_heartbeat, claim_resume, claim_release", status: ruled}
+
+  - id: C-46
+    name: MCP evidence group and recording work
+    phase: work
+    sources: [F.2.5, FL-05, D-141, D-107]
+    claude_code:
+      - {surface: mcp, ref: "F.2.5: evidence_add, verdict_report (never counts for Closed), run_request, handoff_write", status: ruled}
+    opencode:
+      - {surface: mcp, ref: "F.2.5: evidence_add, verdict_report (never counts for Closed), run_request, handoff_write", status: ruled}
+
+  - id: C-47
+    name: MCP converse group (A2A bridge)
+    phase: work
+    sources: [F.2.6, PD F.3, FL-06]
+    claude_code:
+      - {surface: mcp, ref: "F.2.6: ask_main_agent, task_status, task_reply; never an approval", status: ruled}
+    opencode:
+      - {surface: mcp, ref: "F.2.6: ask_main_agent, task_status, task_reply; never an approval", status: ruled}
+
+  - id: C-48
+    name: Feedback proposal from the consumer
+    phase: work
+    sources: [F.2.7, FL-07, D-246, D-68]
+    claude_code:
+      - {surface: mcp, ref: "F.2.7 feedback_propose: Outbound Feedback in Proposed", status: ruled}
+      - {surface: text, ref: "F.2.7: sending needs AP-FILE in the web UI", status: ruled}
+    opencode:
+      - {surface: mcp, ref: "F.2.7 feedback_propose: Outbound Feedback in Proposed", status: ruled}
+      - {surface: text, ref: "F.2.7: sending needs AP-FILE in the web UI", status: ruled}
+
+  - id: C-49
+    name: Tool names and descriptions as the agent sees them
+    phase: work
+    sources: [D-87, F.11]
+    claude_code:
+      - {surface: mcp, ref: "D-87: stable names; changing rules travel in tool results", status: ruled}
+      - {surface: mcp, ref: "names, deferred schemas, description budget", status: open, gap: G-16}
+    opencode:
+      - {surface: mcp, ref: "D-87: stable names; changing rules travel in tool results", status: ruled}
+      - {surface: mcp, ref: "D-252 P13: Code Mode turned off and checked at each session start, else read-only for tracked work", status: spike, spike: S26}
+      - {surface: mcp, ref: "names and description budget", status: open, gap: G-16}
+
+  - id: C-50
+    name: Refusal and notice text
+    phase: work
+    sources: [PD F.2, D-121 R8, D-240 U14]
+    claude_code:
+      - {surface: text, ref: "PD F.2: rule, boundary, next step; D-240 U14: controlled English with rule codes", status: ruled}
+    opencode:
+      - {surface: text, ref: "PD F.2: rule, boundary, next step; D-240 U14: controlled English with rule codes", status: ruled}
+
+  - id: C-51
+    name: Connector below the project floor
+    phase: work
+    sources: [PD F.2, F.11, PM §6.4.2]
+    claude_code:
+      - {surface: mcp, ref: "F.11: claims, writes and chat approvals refused with 'update the connector'; reads open", status: ruled}
+    opencode:
+      - {surface: mcp, ref: "F.11: claims, writes and chat approvals refused with 'update the connector'; reads open", status: ruled}
+
+  - id: C-52
+    name: Untrusted text kept out of the session
+    phase: work
+    sources: [PD G.3, D-237, D-121 R14]
+    claude_code:
+      - {surface: text, ref: "PD G.3: text not screened stays out of briefs and consumer reads", status: ruled}
+    opencode:
+      - {surface: text, ref: "PD G.3: text not screened stays out of briefs and consumer reads", status: ruled}
+
+  - id: C-53
+    name: Subagents of the consumer host
+    phase: work
+    sources: [PM §6.4.1, PD F.4]
+    claude_code:
+      - {surface: hooks, ref: "hooks fire with agent_id; no rule for claims and gating", status: open, gap: G-22}
+      - {surface: hooks, ref: "D-252 P13: a subagent whose tool calls fire no hook is turned off where the host allows it and checked at each session start; else a write-capable unseen path makes the session read-only for tracked work (SP1 refuses its tracked server operations)", status: spike, spike: S26}
+    opencode:
+      - {surface: hooks, ref: "PD F.4 pre_tool for tool calls of a subagent session", status: spike, spike: HT-OC-2}
+      - {surface: hooks, ref: "no rule for claims and gating", status: open, gap: G-22}
+      - {surface: hooks, ref: "D-252 P13: a subagent whose tool calls fire no hook is turned off where the host allows it and checked at each session start; else a write-capable unseen path makes the session read-only for tracked work (SP1 refuses its tracked server operations)", status: spike, spike: S26}
+
+  - id: C-54
+    name: Framework adapters (Superpowers, ECC)
+    phase: work
+    sources: [D-59, PD C.2.9, SP3 4, SP3 U25]
+    claude_code:
+      - {surface: mcp, ref: "D-59, PD C.2.9: map specs, plans and ECC output to items, evidence, handoffs, lesson candidates; SP3 4: writes under the connector's actor", status: ruled}
+      - {surface: hooks, ref: "SP3 U25: triggers, detection, running surface", status: open, gap: G-28}
+    opencode:
+      - {surface: mcp, ref: "D-59, PD C.2.9: map specs, plans and ECC output to items, evidence, handoffs, lesson candidates; SP3 4: writes under the connector's actor", status: ruled}
+      - {surface: hooks, ref: "SP3 U25: triggers, detection, running surface", status: open, gap: G-28}
+
+  - id: C-55
+    name: Host spend observation
+    phase: work
+    sources: [D-53, PD F.4, D-240 Q19, D-241, PD E.5.2, SP3 U26]
+    claude_code:
+      - {surface: hooks, ref: "PD F.4: host-spend observation; label when none; unattributed host spend", status: ruled}
+      - {surface: hooks, ref: "SP3 U26: how to read spend on this host", status: open, gap: G-29}
+    opencode:
+      - {surface: hooks, ref: "PD F.4: host-spend observation; label when none; unattributed host spend", status: ruled}
+      - {surface: hooks, ref: "SP3 U26: how to read spend on this host", status: open, gap: G-29}
+
+  # ---------------- approve ----------------
+  - id: C-56
+    name: Question text reaches the agent
+    phase: approve
+    sources: [PD C.7, D-240, D-121 R6]
+    claude_code:
+      - {surface: text, ref: "PD C.7 step 4: server-built text with the request id, through the brief or the bridge reply", status: ruled}
+    opencode:
+      - {surface: text, ref: "PD C.7 step 4: server-built text with the request id, through the brief or the bridge reply", status: ruled}
+
+  - id: C-57
+    name: Pre-check before the dialog
+    phase: approve
+    sources: [PD F.4, D-240 U7, PD C.7]
+    claude_code:
+      - {surface: hooks, ref: "PD F.4: pre_tool covers the question tool; request id and text hash; deny pre-filled answers", status: ruled}
+      - {surface: hooks, ref: "PD H.4 S4: pre-filled detection", status: spike, spike: S4}
+      - {surface: hooks, ref: "D-252 P2: a pre-check asks the server for a live delegation and a request type that is not web-only; else the web inbox", status: ruled}
+    opencode:
+      - {surface: hooks, ref: "PD F.4: pre_tool covers the question tool; request id and text hash; deny pre-filled answers", status: spike, spike: [S3, S4]}
+      - {surface: hooks, ref: "D-252 P2: a pre-check asks the server for a live delegation and a request type that is not web-only; else the web inbox", status: ruled}
+
+  - id: C-58
+    name: Answer capture from the host dialog
+    phase: approve
+    sources: [PD C.2.9, D-16, D-74, PD H.4 S4]
+    claude_code:
+      - {surface: hooks, ref: "PD C.2.9: PostToolUse on the question tool, observed not documented", status: spike, spike: S4}
+    opencode:
+      - {surface: hooks, ref: "PD C.2.9: the form reply event, inferred", status: spike, spike: S4}
+
+  - id: C-59
+    name: approval_capture and the approval credential
+    phase: approve
+    sources: [PD F.4, D-26, D-240 B4, D-248 C8, PD G.2]
+    claude_code:
+      - {surface: creds, ref: "D-240 B4: approval token in the OS credential store; only approval_capture carries it", status: ruled}
+      - {surface: creds, ref: "D-252 P11: the connector command refreshes tokens", status: ruled}
+      - {surface: creds, ref: "D-252 P14: spike S4 tests per host and OS whether a model-run command can read the approval credential or call the capture path; where either works or stays unproved, chat approval is off there (web only); if it fails everywhere, chat approval returns to the operator", status: spike, spike: S4}
+    opencode:
+      - {surface: creds, ref: "D-240 B4: approval token in the OS credential store; only approval_capture carries it", status: ruled}
+      - {surface: creds, ref: "D-252 P11: the connector command refreshes tokens", status: ruled}
+      - {surface: creds, ref: "D-252 P14: spike S4 tests per host and OS whether a model-run command can read the approval credential or call the capture path; where either works or stays unproved, chat approval is off there (web only); if it fails everywhere, chat approval returns to the operator", status: spike, spike: S4}
+
+  - id: C-60
+    name: K6 delegation for the machine
+    phase: approve
+    sources: [D-245 K6, D-248 C4, PD F.4, PD C.7, FL-73]
+    claude_code:
+      - {surface: creds, ref: "PD F.4: capture accepted only with the operator's 12-hour delegation for this machine and question", status: ruled}
+      - {surface: creds, ref: "D-252 P2: granted in the web UI after a fresh sign-in, for one machine; the server keeps it, nothing on the machine holds it", status: ruled}
+    opencode:
+      - {surface: creds, ref: "PD F.4: capture accepted only with the operator's 12-hour delegation for this machine and question", status: ruled}
+      - {surface: creds, ref: "D-252 P2: granted in the web UI after a fresh sign-in, for one machine; the server keeps it, nothing on the machine holds it", status: ruled}
+
+  - id: C-61
+    name: Answer outcomes
+    phase: approve
+    sources: [PD F.4 approval_capture, D-121 R6, D-12]
+    claude_code:
+      - {surface: text, ref: "PD F.4: Accepted, Stale, Void, Late or refused; first answer wins; stale re-asked with a diff", status: ruled}
+    opencode:
+      - {surface: text, ref: "PD F.4: Accepted, Stale, Void, Late or refused; first answer wins; stale re-asked with a diff", status: ruled}
+
+  - id: C-62
+    name: Web approval fallback
+    phase: approve
+    sources: [D-74, D-250 B4-6, PD C.7, D-171, D-248 C4]
+    claude_code:
+      - {surface: text, ref: "D-74, B4-6: the brief says chat approval is off; D-171, C4: mismatch or no delegation goes to the web inbox", status: ruled}
+    opencode:
+      - {surface: text, ref: "D-74, B4-6: the brief says chat approval is off; D-171, C4: mismatch or no delegation goes to the web inbox", status: ruled}
+
+  - id: C-63
+    name: Web-only approvals
+    phase: approve
+    sources: [D-68, D-121 R13, D-245 X2]
+    claude_code:
+      - {surface: text, ref: "PD C.7: AP-FILE and AP-OPS in the web UI only, with a fresh sign-in", status: ruled}
+    opencode:
+      - {surface: text, ref: "PD C.7: AP-FILE and AP-OPS in the web UI only, with a fresh sign-in", status: ruled}
+
+  # ---------------- wait ----------------
+  - id: C-64
+    name: Heartbeat while a claim is Active, also while waiting
+    phase: wait
+    sources: [SP3 1.1, PD F.4 heartbeat, F.2.4, D-121 R4, SP3 U22, D-250 B4-23]
+    claude_code:
+      - {surface: mcp, ref: "F.2.4 claim_heartbeat", status: ruled}
+      - {surface: hooks, ref: "D-252 P16: a helper process per host session sends the heartbeat; fallback no timer", status: spike, spike: S27}
+    opencode:
+      - {surface: mcp, ref: "F.2.4 claim_heartbeat", status: ruled}
+      - {surface: hooks, ref: "D-252 P16: a helper process per host session sends the heartbeat; fallback no timer", status: spike, spike: S27}
+
+  - id: C-65
+    name: Waiting on an A2A task
+    phase: wait
+    sources: [F.2.6, PD F.3]
+    claude_code:
+      - {surface: mcp, ref: "F.2.6 task_status, task_reply; PD F.3: input-required never carries an approval", status: ruled}
+    opencode:
+      - {surface: mcp, ref: "F.2.6 task_status, task_reply; PD F.3: input-required never carries an approval", status: ruled}
+
+  - id: C-66
+    name: Idle wait, time and hours
+    phase: wait
+    sources: [D-240 U10, PM §6.4.2]
+    claude_code:
+      - {surface: hooks, ref: "D-240 U10: gaps capped at 5 minutes; PM §6.4.2: hours after the lease end count for nobody", status: ruled}
+    opencode:
+      - {surface: hooks, ref: "D-240 U10: gaps capped at 5 minutes; PM §6.4.2: hours after the lease end count for nobody", status: ruled}
+
+  # ---------------- end ----------------
+  - id: C-67
+    name: Handoff before compaction
+    phase: end
+    sources: [D-42, PD C.2.9, PD F.4 handoff]
+    claude_code:
+      - {surface: hooks, ref: "PD C.2.9: asked at compaction", status: ruled}
+      - {surface: hooks, ref: "how a pre-compaction hook gets a handoff", status: open, gap: G-07}
+    opencode:
+      - {surface: hooks, ref: "PD C.2.9: asked where the host allows it", status: open, gap: G-07}
+
+  - id: C-68
+    name: Handoff at stop and session end
+    phase: end
+    sources: [D-42, PD C.2.9, PD F.4 handoff]
+    claude_code:
+      - {surface: hooks, ref: "PD C.2.9: asked at stop", status: ruled}
+      - {surface: text, ref: "D-42: with no handoff the server writes one from the journal", status: ruled}
+    opencode:
+      - {surface: hooks, ref: "PD C.2.9: asked where the host allows it; host-facts lists no stop hook", status: open, gap: G-07}
+      - {surface: text, ref: "D-42: with no handoff the server writes one from the journal", status: ruled}
+
+  - id: C-69
+    name: Release the claim
+    phase: end
+    sources: [F.2.4, PM §6.4.1]
+    claude_code:
+      - {surface: mcp, ref: "F.2.4 claim_release: push, handoff, end with reason released", status: ruled}
+    opencode:
+      - {surface: mcp, ref: "F.2.4 claim_release: push, handoff, end with reason released", status: ruled}
+
+  # ---------------- recover ----------------
+  - id: C-70
+    name: Server unreachable
+    phase: recover
+    sources: [D-11, D-14, PD F.4, D-121 R8, D-121 R9, D-240 U8]
+    claude_code:
+      - {surface: hooks, ref: "PD F.4: block tracked work by default, or queue facts; claims and approvals never queue", status: ruled}
+    opencode:
+      - {surface: hooks, ref: "PD F.4: block tracked work by default, or queue facts; claims and approvals never queue", status: ruled}
+
+  - id: C-71
+    name: Offline journal and replay
+    phase: recover
+    sources: [D-250 B4-11, PD F.4 replay, D-121 R9, D-231, D-121 R15, SP3 U16]
+    claude_code:
+      - {surface: state, ref: "D-250 B4-11: one order per repo, age and size caps, unacknowledged never deleted", status: ruled}
+      - {surface: hooks, ref: "PD F.4 replay: only the facts the connector records apply; MCP writes never enter the journal (D-252 P5); lower epoch to the inbox", status: ruled}
+      - {surface: state, ref: "SP3 U16: format, location, replay trigger", status: open, gap: G-21}
+    opencode:
+      - {surface: state, ref: "D-250 B4-11: one order per repo, age and size caps, unacknowledged never deleted", status: ruled}
+      - {surface: hooks, ref: "PD F.4 replay: only the facts the connector records apply; MCP writes never enter the journal (D-252 P5); lower epoch to the inbox", status: ruled}
+      - {surface: state, ref: "SP3 U16: format, location, replay trigger", status: open, gap: G-21}
+
+  - id: C-72
+    name: MCP facts while the server is unreachable
+    phase: recover
+    sources: [PM §9.2, F.2.5]
+    claude_code:
+      - {surface: mcp, ref: "D-252 P5: MCP writes never queue; PM §9.2 replay covers only facts the connector records; the next brief lists unsent or unknown writes", status: ruled}
+    opencode:
+      - {surface: mcp, ref: "D-252 P5: MCP writes never queue; PM §9.2 replay covers only facts the connector records; the next brief lists unsent or unknown writes", status: ruled}
+
+  - id: C-73
+    name: Local repair screen
+    phase: recover
+    sources: [D-245 U3, D-249 H9, PD F.8 Connectors]
+    claude_code:
+      - {surface: cli, ref: "D-249 H9: the CLI serves the local repair page while the server is down", status: ruled}
+    opencode:
+      - {surface: cli, ref: "D-249 H9: the CLI serves the local repair page while the server is down", status: ruled}
+
+  - id: C-74
+    name: Token refresh with 5-minute tokens
+    phase: recover
+    sources: [D-245 K1, D-245 K3, D-248 C8, PD G.2, PD H.4 S17]
+    claude_code:
+      - {surface: creds, ref: "D-252 P11: the connector command refreshes; refresh credential in the OS credential store; a failed refresh stops tracked work", status: ruled}
+      - {surface: creds, ref: "PD H.4 S17: both credential flows on this host", status: spike, spike: S17}
+    opencode:
+      - {surface: creds, ref: "D-252 P11: the connector command refreshes; refresh credential in the OS credential store; a failed refresh stops tracked work", status: ruled}
+      - {surface: creds, ref: "PD H.4 S17: both credential flows on this host", status: spike, spike: S17}
+
+  - id: C-75
+    name: Keycloak down past the token life
+    phase: recover
+    sources: [D-245 K1, SP3 5, FL-72, D-11]
+    claude_code:
+      - {surface: hooks, ref: "D-245 K1, SP3 5: hooks stop", status: ruled}
+      - {surface: hooks, ref: "D-252 P1: an unexpired token works; after expiry the session is fail-closed; a health read gives the sign-in service down message", status: ruled}
+    opencode:
+      - {surface: hooks, ref: "D-245 K1, SP3 5: hooks stop", status: ruled}
+      - {surface: hooks, ref: "D-252 P1: an unexpired token works; after expiry the session is fail-closed; a health read gives the sign-in service down message", status: ruled}
+
+  - id: C-76
+    name: Token revoked
+    phase: recover
+    sources: [SP3 5, D-245 K3, PD G.2]
+    claude_code:
+      - {surface: creds, ref: "SP3 5 [call C65]: claims end Revoked; D-245 K3: SP1 deny immediate, Keycloak-only revoke lasts to expiry", status: ruled}
+    opencode:
+      - {surface: creds, ref: "SP3 5 [call C65]: claims end Revoked; D-245 K3: SP1 deny immediate, Keycloak-only revoke lasts to expiry", status: ruled}
+
+  - id: C-77
+    name: Restore and re-enrolment
+    phase: recover
+    sources: [PD G.6.1, D-245 K5, D-241 R1, FL-41, SP3 1.1]
+    claude_code:
+      - {surface: cli, ref: "PD G.6.1 step 6: connect --reauth, every machine client enrols again, epoch with the token", status: ruled}
+    opencode:
+      - {surface: cli, ref: "PD G.6.1 step 6: connect --reauth, every machine client enrols again, epoch with the token", status: ruled}
+
+  - id: C-78
+    name: Lost-window claim
+    phase: recover
+    sources: [D-234, FL-34, PM §9.2, SP3 U20]
+    claude_code:
+      - {surface: text, ref: "FL-34: 'claim unknown after restore, claim again'; the new claim binds the existing branch", status: ruled}
+      - {surface: hooks, ref: "SP3 U20: worktree reuse", status: open, gap: G-14}
+    opencode:
+      - {surface: text, ref: "FL-34: 'claim unknown after restore, claim again'; the new claim binds the existing branch", status: ruled}
+      - {surface: hooks, ref: "SP3 U20: worktree reuse", status: open, gap: G-14}
+
+  - id: C-79
+    name: Connector switch failed
+    phase: recover
+    sources: [SP3 5, PD H.3.2, D-208]
+    claude_code:
+      - {surface: plugin, ref: "D-252 X4: a failed switch restores the old plugin state; SP3 5 'switch failed'", status: ruled}
+      - {surface: text, ref: "SP3 5: claims on the repo's items refused until the switch passes", status: ruled}
+    opencode:
+      - {surface: plugin, status: na, reason: "tamheed shipped only as a Claude Code plugin (consumer-mechanics-tamheed 4)"}
+      - {surface: text, ref: "SP3 5: claims on the repo's items refused until the switch passes", status: ruled}
+
+  # ---------------- operate ----------------
+  - id: C-80
+    name: Server upgrade seen by the session
+    phase: operate
+    sources: [F.11, D-87, PD D.3.5 P-33]
+    claude_code:
+      - {surface: mcp, ref: "F.11: list_changed; 'tools changed, restart the host session'; 'renamed to X'", status: ruled}
+      - {surface: mcp, ref: "F.11 'tools changed' on a resumed session", status: spike, spike: HT-CC-2}
+      - {surface: hooks, ref: "F.11: the hook path serves two majors", status: ruled}
+    opencode:
+      - {surface: mcp, ref: "F.11: list_changed; 'tools changed, restart the host session'; 'renamed to X'", status: ruled}
+      - {surface: mcp, ref: "F.11, D-87: the server sends list_changed on upgrade", status: spike, spike: HT-OC-2}
+      - {surface: hooks, ref: "F.11: the hook path serves two majors", status: ruled}
+
+  - id: C-81
+    name: Connector upgrade on the machine
+    phase: operate
+    sources: [F.11, PD D.3.5 P-03, PD F.10, D-132, D-250 B4-3]
+    claude_code:
+      - {surface: plugin, ref: "D-252 P6: the operator approves the signed digest and the protected-file edits; versions pinned; rollback on failure", status: ruled}
+      - {surface: mcp, ref: "F.11: below the floor 'update the connector'", status: ruled}
+    opencode:
+      - {surface: plugin, ref: "D-252 P6: the operator approves the signed digest and the protected-file edits; versions pinned; rollback on failure", status: ruled}
+      - {surface: mcp, ref: "F.11: below the floor 'update the connector'", status: ruled}
+
+  - id: C-82
+    name: Purge of local copies
+    phase: operate
+    sources: [PD G.8, D-240 Q3, SP3 3.1]
+    claude_code:
+      - {surface: state, ref: "PD G.8, D-240 Q3: the journal is a purge holder, scrubs and confirms; offline holder confirms first", status: ruled}
+      - {surface: hooks, ref: "which message carries the purge command", status: open, gap: G-25}
+    opencode:
+      - {surface: state, ref: "PD G.8, D-240 Q3: the journal is a purge holder, scrubs and confirms; offline holder confirms first", status: ruled}
+      - {surface: hooks, ref: "which message carries the purge command", status: open, gap: G-25}
+
+  - id: C-83
+    name: Unlink, remove a machine, uninstall
+    phase: operate
+    sources: [D-59, PD G.8]
+    claude_code:
+      - {surface: cli, ref: "D-252 P7: unlink and uninstall, approved in the web UI; a lost machine is removed from the web UI", status: ruled}
+      - {surface: cli, ref: "D-252 P7: first drain the journal or record the operator discard; remove only connector-managed entries, keep user settings and committed history; release or hand off an Active claim, keep a worktree with unpushed commits; uninstall disables the plugin and revokes the Keycloak clients; offline uninstall after a local confirmation wipes credentials, and revocation and purge confirmation wait for the next contact or the web UI", status: ruled}
+    opencode:
+      - {surface: cli, ref: "D-252 P7: unlink and uninstall, approved in the web UI; a lost machine is removed from the web UI", status: ruled}
+      - {surface: cli, ref: "D-252 P7: first drain the journal or record the operator discard; remove only connector-managed entries, keep user settings and committed history; release or hand off an Active claim, keep a worktree with unpushed commits; uninstall disables the plugin and revokes the Keycloak clients; offline uninstall after a local confirmation wipes credentials, and revocation and purge confirmation wait for the next contact or the web UI", status: ruled}
+
+  - id: C-84
+    name: Diagnostics and health
+    phase: operate
+    sources: [PD D.3.3 P-11, D-18, D-171, D-178, PD G.3]
+    claude_code:
+      - {surface: cli, ref: "D-252 X7: no telemetry exporter on a consumer machine; redacted local diagnostics only", status: ruled}
+      - {surface: text, ref: "D-171, D-178: silence reads 'enforcement unknown since last contact'", status: ruled}
+      - {surface: cli, ref: "log place, local status command, redaction", status: open, gap: G-26}
+    opencode:
+      - {surface: cli, ref: "D-252 X7: no telemetry exporter on a consumer machine; redacted local diagnostics only", status: ruled}
+      - {surface: text, ref: "D-171, D-178: silence reads 'enforcement unknown since last contact'", status: ruled}
+      - {surface: cli, ref: "log place, local status command, redaction", status: open, gap: G-26}
+
+  - id: C-85
+    name: Unattended loop
+    phase: operate
+    sources: [D-240 Q21, PM §6.4.1, PD D.3.5 M-27, D-147, D-41]
+    claude_code:
+      - {surface: cli, ref: "D-240 Q21: the loop driver starts one host session per item", status: ruled}
+      - {surface: mcp, ref: "D-252 P17: the session claims for itself through the SP1 picker after it is initialized; PM §6.4.1: a loop parks an item that waits for an approval", status: ruled}
+      - {surface: cli, ref: "stop-word spelling, headless start on this host (authority: D-252 P17)", status: open, gap: G-27}
+    opencode:
+      - {surface: cli, ref: "D-240 Q21: the loop driver starts one host session per item", status: ruled}
+      - {surface: mcp, ref: "D-252 P17: the session claims for itself through the SP1 picker after it is initialized; PM §6.4.1: a loop parks an item that waits for an approval", status: ruled}
+      - {surface: cli, ref: "stop-word spelling, headless start on this host (authority: D-252 P17)", status: open, gap: G-27}

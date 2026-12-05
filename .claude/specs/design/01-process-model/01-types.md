@@ -251,6 +251,9 @@ Purpose: knowledge that binds future sessions. Level: off the backlog. Claimed a
 - Rules: Promoted needs a Skill Lesson that Derives From it. The Skill is born Approved in the same approval. [call C85]
 - Rules: a Convention may Mitigate a Risk. A Skill records Upstreamed To. [D-61] [call C85] [D-227]
 - Rules: the server holds the skill text. The connector writes the file. Learned skill files from a framework enter as Proposed Lessons. [call C85] [D-59]
+- Rules: the connector writes the promoted lesson files into host memory, beside the pointer and one rules file per host. It never writes host auto memory, other instruction files, global files or user text, and never reads or scans private host memory. The rules file is committed and protected (D-132 class one): its edit rides in the upgrade approval, and a user edit stops and shows the drift (PD C.2.9). [D-252]
+- Rules: the rules file is committed beside the pointer and managed by the connector. A change always needs the operator's approval (D-132 class one, §6.4.3), and an upgrade carries it in the one upgrade approval. A user edit stops and shows the drift; the connector never overwrites it. [D-252]
+- Rules: no cap limits the number of skills that the product ships. Each one must earn its place in review. Whether each product skill is also a slash command, and the load on demand and context budget of promoted lesson files, are LLD open items. [D-252]
 - Disposition: Superseded, Obsolete, Rejected. [call C84]
 ### 3.21 Deferred Work (custom)
 

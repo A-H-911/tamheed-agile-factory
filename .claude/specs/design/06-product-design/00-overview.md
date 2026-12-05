@@ -8,6 +8,7 @@ Update 2026-12-05: the third ruling batch (D-248) is applied. Each changed place
 Update 2026-12-05: the gap rulings of D-249 are applied. Each changed place carries [D-249]. The source is `../11-constraints/apply-gaps-3.md`, rows H1 to H13.
 Update 2026-12-05: the batch 4 rulings of D-250 are applied. Each changed place carries [D-250]. The batch is `../11-constraints/batch4.md`. Its rows B4-1 to B4-23, H3 to H9 and N1 to N3 are batch rows. Its rows U3 to U24 are rows of the SP7 design (`../08-subprojects/sp7-feedback-server.md` section 8.1).
 Update 2026-12-05: the gap rulings J1 to J4 and K1 of D-251 are applied. Each changed place carries [D-251]. The rulings are in `../11-constraints/apply-gaps-4.md`, section "Rulings (operator, 2026-12-05)".
+Update 2026-12-05: batch 5 of D-252, the consumer agent, is applied. Each changed place carries [D-252]. The batch is `../12-consumer/batch5.md`. Its rows X1 to X8 and P1 to P18 are batch rows, not the spikes or the PD rows P-nn. D-252 adds spikes S22 to S28 to `06` H.4. Its Part C items go to the LLD or to the spike plan.
 
 ## Tags
 

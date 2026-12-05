@@ -1,0 +1,54 @@
+# Fidelity check of the D-252 apply
+
+Date: 2026-12-05
+
+Codex checked sp1, sp3, sp4, sp6 and the register. OpenCode checked the product design, the process model and `grid.yaml`, `flows.md`, `gaps.md`. Both read `git diff` against the last commit and only read files. Kinds: 1 does not state the ruling, 2 invented, 3 missing ruled point, 4 deletion with no ruling, 5 contradiction left.
+
+## Codex
+
+- 00-flow-register.md:29 | 3 | FL-11 calls an unseen write-capable path “read-only” without identifying what enforces that limit. | Apply M7: disable the feature where possible; otherwise SP1 refuses tracked server operations and the brief discloses that local file and Git writes remain possible.
+- 00-flow-register.md:31 | 1 | FL-13 lists SP3 as the sole producer even though SP1 must receive integrity proof from the trusted CLI independently of the connector report. | Distinguish the connector’s contract report from the CLI’s session-bound P9 result.
+- 00-flow-register.md:32 | 5 | FL-14 still sends “state writes to the replay inbox” before saying replay covers only connector-recorded facts. | Limit replay to those facts, retain lower-epoch review, and exclude MCP state writes.
+- 00-flow-register.md:59 | 5 | FL-41 names “SP1 tokens” as the restore exchange endpoint, while its failure rules correctly identify Keycloak as the connector token issuer. | Name Keycloak for device-grant issuance and SP1 for enrolment completion and epoch return. Preserve the C7 exception.
+- 00-flow-register.md:63 | 5 | FL-45 still requires the session brief to say “soft enforced.” | Use L1/P8’s quarantine reason, repair action and local-write limitation. Reserve “enforcement unknown” for silence.
+- sp1-server-core.md:272 | 1 | The refusal row makes holding a claim a prerequisite for every MCP write, contradicting P5’s per-tool rules. Applied literally, a new session cannot take its first claim. | Require ownership only for tools that require an existing claim. Keep session and epoch checks on every MCP write.
+- sp1-server-core.md:435 | 5 | U3 says no precedence line covers the MCP-write epoch. The same claim recurs at line 597. | Cite M1 and the D-252 precedence line. Only how each host conveys its durable high-water mark remains open.
+- sp1-server-core.md:597 | 5 | Open point 6 still asks how the unauthenticated health read can coexist with T-22. | Mark the authorization question settled by M2. Leave the endpoint shape to the LLD.
+- sp3-connectors.md:18 | 5 | The brief row assigns OpenCode orientation to plugin setup, which can run once for several sessions. | Fetch and inject the brief for each session ID during P10 initialization.
+- sp3-connectors.md:80 | 5 | The SP3-to-SP4 contract and FL-45 at line 157 still promise “soft enforced.” | Send the quarantine state for unsupported builds and retain the independent last-contact indication.
+- sp3-connectors.md:92 | 5 | S3 still offers soft-enforced Level 1 when OpenCode fails hard-block qualification. The failure table repeats that fallback at line 173. | Exclude the failing version from the supported table and apply server quarantine. A chat-capture-only failure disables chat approval.
+- sp3-connectors.md:104 | 5 | The spike summary and line 365 say the probes have no IDs. | Cite S22–S27 for the session gate, MCP hooks, Claude failure handling, brief/scope, unseen paths and helper. Refresh is S17; approval isolation is S4. S22 runs first.
+- sp3-connectors.md:112 | 5 | The package inventory puts “the local connector command” in the plugin package, while M4 and line 50 assign the command to the SP6 product CLI. | List the plugin’s hook configuration separately from the CLI executable it invokes.
+- sp3-connectors.md:115 | 3 | The floor-table contract records only the oldest passing version. That cannot distinguish a later failed or untested version, which L1/P6 also quarantine. | Specify how the published table identifies supported builds and excludes failed or unlisted builds.
+- sp3-connectors.md:135 | 5 | The token ownership row still attributes issuance to SP1. Merely saying the identities are Keycloak identities leaves the handoff ambiguous. | Name Keycloak as issuer for both connector clients and limit SP1 issuance to the failing host’s C7 MCP fallback.
+- sp3-connectors.md:190 | 1 | The failure row makes any unseen write-capable path immediately read-only, skipping the ruled first response. | Disable the feature and verify it stays off. Apply M7’s server refusal and local-write warning only if the feature cannot be disabled.
+- sp3-connectors.md:279 | 3 | The disabled-plugin test passes when the display says “enforcement unknown,” even if SP1 accepts a write without an initialization report. | Keep the silence assertion and verify SP1 refuses claims and tracked writes for that session.
+- sp3-connectors.md:292 | 3 | The protected-file test permits a drift event alone for a user-edited rules file outside the OpenCode fallback. | Test L2 on both hosts: stop, show drift, preserve the edit, and require operator approval for replacement.
+- sp3-connectors.md:295 | 5 | The replay test still expects state writes in the inbox and could pass an implementation that queues MCP writes. | Test connector-recorded facts only, distinguish lower-epoch review, and assert that disconnected MCP writes never enter the journal.
+- sp3-connectors.md:301 | 3 | The switch acceptance test releases claims once the drift and contract reports show the approved files. | Keep claims blocked until a fresh session also proves the legacy note does not return, as X4 requires.
+- sp3-connectors.md:364 | 5 | The open-items list says no precedence line amends “requests carry no epoch.” | Cite M1. Leave transport of the epoch to S17/S23 and the LLD.
+- sp4-control-plane.md:20 | 1 | The screen contract says uninstall always requires web approval, then describes an offline uninstall without naming its authorization. | State P7’s local-confirmation exception and distinguish pending revocation from confirmed local credential removal.
+- sp4-control-plane.md:169 | 5 | The active “Weak host” row still directs SP4 to show “soft enforced,” contradicting the quarantine row immediately below it. | Remove that status for unsupported builds and display SP1’s quarantine state.
+- sp4-control-plane.md:302 | 5 | U27 still presents Q8’s SP1-to-client token handoff as settled for connector enrolment. | Apply X2/M9 to connectors and preserve Q8 for other clients.
+- sp6-distribution.md:19 | 5 | The CLI inventory still calls the connector command’s identity open, although line 21 and M4 settle it. | Identify the product CLI shipped by SP6 with connector parts built by SP3.
+- sp6-distribution.md:193 | 5 | T-22 still requires tokens on every call. | Add M2’s sole exception for the unauthenticated “sign-in service down” health read.
+
+## OpenCode
+
+- 01-process-model/04-backlog-sprints-releases-claims.md:84; 06-product-design/01-architecture.md:224; 12-consumer/flows.md:319 | 5 | X8’s “at most one claim” and “each claim binds its own worktree” also cover assignment claims, which D-192 B3 and PM §6.4.1 say have no branch/worktree and never block a consumer session | Limit X8 to code claims, or record an explicit override.
+- 06-product-design/04-interfaces.md:286 | 5 | F.4 still says “Live requests carry no epoch”, contradicting P5’s high-water epoch on every MCP write in the same file | Qualify the old sentence for MCP writes.
+- 06-product-design/05-quality-security-ops.md:125 | 5 | T-22 still says “Tokens on every call” without P1’s unauthenticated health-read exception | Add the health-read exception and D-252 tag.
+- 06-product-design/01-architecture.md:262 | 5 | “The trusted CLI, a separate signed program” conflicts with M4 and line 231, which make the connector command, upgrade command and trusted CLI one product CLI | Say the same product CLI verifies a separate signed connector package.
+- 06-product-design/06-roadmap.md:127; 12-consumer/flows.md:391-402; 06-product-design/05-quality-security-ops.md:202 | 5 | Failed S3 still falls back to level 1/“soft enforced”, and Flow 5 still draws that mode, while L1/P6 quarantine unsupported or failing builds and remove the label | Replace with quarantine/read-only, update S3’s tag, and narrow the generic weak-host wording.
+- 06-product-design/05-quality-security-ops.md:108 | 5 | “Fails its checks” includes the chat-capture check, contradicting the L1 amendment that a chat-capture-only failure only turns chat approval off | Limit quarantine to enforcement-hook checks or state the exception.
+- 06-product-design/04-interfaces.md:285; 01-process-model/05-bugs-gates-journal.md:75; 06-product-design/05-quality-security-ops.md:106; 12-consumer/flows.md:649 | 3 | P14 is incomplete: F.4 lacks the credential/capture-path test, and these applications omit “if it fails everywhere, chat approval returns to the operator for a redesign” | Add the test and all-platform fallback consistently.
+- 06-product-design/04-interfaces.md:252-279 | 3 | P18’s worktree write gate, new-session takeover, failed-restart parking and repair rule are absent from the hook protocol | Add P18 beside the worktree acknowledgment and pre_tool rules.
+- 12-consumer/grid.yaml:298,458; 12-consumer/gaps.md:45-77 | 3 | X8 has no coverage or closure entry for session/actor/worktree fencing | Add X8 carriers and a check note.
+- 12-consumer/grid.yaml:659; 12-consumer/gaps.md:57-69 | 3 | P14 has no grid carrier and no closure in the approval check | Add the per-host/OS credential and capture-path test and web-only fallback.
+- 12-consumer/grid.yaml:397,557,596 | 3 | P13 coverage stops at Code Mode; OpenCode subagents still read as wholly open, and compound-shell refusal is absent | Add P13/S26 carriers for subagents and shell commands.
+- 12-consumer/grid.yaml:908 | 3 | P7’s carrier omits offline uninstall, journal drain/discard, claim/worktree handling and client revocation | Expand C-83’s ruled carrier.
+- 06-product-design/04-interfaces.md:299; 01-process-model/01-types.md:254; 06-product-design/02-capability-map.md:146; 12-consumer/grid.yaml:332; 12-consumer/flows.md:89; 12-consumer/gaps.md:21 | 3 | P4(b)’s full boundary is not propagated: F.4 has only L2, and the other places omit “other instruction files” and/or “never reads or scans private host memory” | State the full write/read inventory and privacy rule consistently.
+
+## Triage
+
+All 39 findings are settled by D-252 (with L1, L2 and the corrected Mechanical table of `apply-gaps-5.md`) or by an earlier rule. One fix writer fixed all of them. One reading was needed and is not a new rule: X8's "at most one claim" means one code claim, read with D-49 and D-192 B3 (an assignment claim has no branch or worktree). The consolidating agent fixed one more place of the same kind (PD C.2.9 OpenCode brief cell, P10). No new operator row.

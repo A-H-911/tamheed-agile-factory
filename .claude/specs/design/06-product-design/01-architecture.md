@@ -128,6 +128,11 @@ Names of tools, events and messages come from `04-interfaces.md`. They are all [
 | A chat answer also needs the operator's Keycloak delegation for that machine, bound to the exact question. The delegation for one machine lasts 12 hours. When it expires, the approval waits in the web inbox | [D-245] |
 | Turns chat approval off for a host whose contract check fails. The brief says so | [D-74] |
 | The contract check runs at each host session start. A failed or unclear result turns chat approval off for that host in that session, even if an earlier session passed. Web approval stays | [D-250] |
+| A failed chat-capture check alone only turns chat approval off. A failed enforcement-hook check quarantines the session (C.2.9) | [D-252] |
+| The operator grants the 12-hour delegation in the web UI after a fresh sign-in, for one machine. The server keeps it. Nothing on the machine holds it. It ends at 12 hours, at sign-out in the web UI, or by a revoke on the machine's screen | [D-252] |
+| Before the dialog shows, a pre-check asks the server whether the question may be answered in chat: a live delegation for this machine, and a request type that is not web-only. AP-FILE, AP-OPS and the other web-only approvals never go to chat. If not, or if the pre-check fails or times out, the question goes to the web inbox | [D-252] |
+| The pre-check is not the authorization. At capture the server checks again the machine, the request, its type, the choices, the revision and the delegation | [D-252] |
+| A spike tests, per host and per operating system, both ways a model-run command could approve: reading the approval credential, and calling the connector's capture path or its local socket without the operator (`06` H.4 S4). Where either works or stays unproved, chat approval is off on that host and system, and web approval stays. If it fails everywhere, chat approval returns to the operator for a redesign | [D-252] |
 | Accepts AP-FILE and AP-OPS in the web UI only | [D-68] [D-121 R13] [D-128] |
 | Records Stale, Void, Late and Revoked answers. Never applies a stale answer | [D-121 R6] [call C72] |
 | Supports batch approvals with one hash per item | [D-136] |
@@ -198,21 +203,35 @@ Names of tools, events and messages come from `04-interfaces.md`. They are all [
 |---|---|---|---|
 | Package | The plugin `taf` from the marketplace `tamheed-agile-factory` | An npm plugin package | [F-03] [call] [D-240] |
 | Pointer | 3-5 marked lines in CLAUDE.md | 3-5 marked lines in AGENTS.md | [D-30] |
-| Brief | SessionStart command hook fetches it | Plugin setup puts it in session instructions | [D-30] [call] |
-| Hard block | PreToolUse deny with fail-closed hooks | Permission evaluate hook with deny. Fail-closed behaviour is spike S3 | [D-10] [D-29] [D-57] [call] |
+| Brief | SessionStart command hook fetches it | The P10 initialization of each new session id fetches it and puts it in that session's instructions, before the first tracked action (D-252, P10) [D-252]. The first tracked action of each new session id waits until that session is initialized: brief, contract test, epoch read. Spike S22 proves the signal [D-252] | [D-30] [call] [D-252] |
+| Hard block | PreToolUse deny. The connector sets `onFailure: "block"` on every enforcement hook [D-252] | Permission evaluate hook with deny. Fail-closed behaviour is spike S3 | [D-10] [D-29] [D-57] [call] [D-252] |
 | Chat approval capture | PostToolUse on the question tool. Observed, not documented | The form reply event. Inferred, spike S4. Fallback: web approval only | [D-16] [D-74] [call] |
-| MCP | The MCP server `taf`: remote HTTP. Sign-in through Keycloak (spike S17). Fallback: a server-issued machine token in a header | Remote server. Sign-in through Keycloak (spike S17). Fallback: a server-issued machine token in a header | [D-07] [D-15] [call] [D-240] [D-245] |
+| MCP | The MCP server `taf`: remote HTTP. Sign-in through Keycloak (spike S17). Fallback: a server-issued machine token in a header. The host MCP config holds no token: `headersHelper` asks the connector command for a fresh token on each connection [D-252] | Remote server. Sign-in through Keycloak (spike S17). Fallback: a server-issued machine token in a header. The host MCP config holds no token. S17 tests OpenCode's OAuth with Keycloak [D-252] | [D-07] [D-15] [call] [D-240] [D-245] [D-252] |
 | A2A bridge | One MCP bridge tool | Same | [D-37] |
 | Handoff | Asked at compaction and stop | Asked where the host allows it | [D-42] [call] |
 
 - The decisions fix what each connector must do. The host mechanism named in each cell is a [call] from the research. [call]
 - The server tracks the last good contract check per host build, mode and loaded configuration. Silence shows "enforcement unknown since last contact". Only independent evidence marks a connector disabled. [D-171] [D-178]
-- Each connector release publishes a version floor per host. The floor is the oldest host version on which every enforcement hook passes its crash, timeout and bad-output tests. It is published for Claude Code and for OpenCode. Spikes S3, S4 and the per-host contract tests set it. On an older host build, hard blocking and chat approval are off, and the host shows "soft enforced". [D-192] [D-29] [call]
+- Each connector release publishes a version floor per host. The floor is the oldest host version on which every enforcement hook passes its crash, timeout and bad-output tests. It is published for Claude Code and for OpenCode. Spikes S3, S4 and the per-host contract tests set it. [D-192] [D-29] [call]
+- A host build older than the floor, or not in the floor table, quarantines its sessions. The server holds the quarantine, as for a failed self-check: reads, repair, handoff and the rescue push stay open, and an Active claim of the session pauses. A rollback to an old build is quarantined the same way. A failure of the chat-capture check alone only turns chat approval off. Such a build does not run "soft enforced". [D-252]
+- A per-host contract test proves denial, timeout, crash and a missing registration of each enforcement hook on each supported host version. A version that fails is left out of the published floor table, so it is not supported. D-29's premise reads "fail-closed when configured and proved". [D-252]
+- A host version that is not in the floor table, or that fails its enforcement-hook checks, quarantines its sessions until the operator restores a supported host or a compatible signed connector passes its checks. [D-252]
 
 - The OpenCode connector is built first, then Claude Code. Both hosts pass the M3 exit test. [D-245]
+- If spike S22 finds no reliable per-session signal on OpenCode, OpenCode sessions do no tracked work (read and web approval only) until a later host version gives one. This changes OpenCode's place as the first-built host, and the row returns to the operator. [D-252]
+- Quarantine: a session must send its initialization and contract report before its first tracked write. A failed enforcement-hook self-check, or no report, quarantines the session: SP1 refuses its claims and writes. Reads, repair, handoff and the rescue push (under its existing rules) stay open. An Active claim of that session is paused. The brief says why, how to repair, and that SP1 cannot stop local file and git writes on that machine. [D-252]
+- Quarantine is per session id: a new session that passes its checks starts clean. Missing or unverifiable proof keeps the quarantine, also under a new session id. [D-252]
+- Several host sessions on one machine: each is recorded under the machine actor, holds at most one code claim, and each code claim binds its own worktree. Assignment claims have no branch or worktree and never block a session (D-49, PM §6.4.1). A write from a session that does not hold the claim is refused by the session id (spike S14, with the brief-supplied session id as its fallback). Where no trustworthy session id exists, tracked writes are refused (D-252, X8, read with D-192 B3). [D-252]
+- A host path that hooks cannot see (for example OpenCode Code Mode, a host subagent whose tool calls fire no hook, a compound shell command): the connector turns such a feature off where the host allows it, and checks at each session start that it stays off. Only where it cannot be turned off does a path that hooks cannot see and that can write files or git refs make the session read-only for tracked work (next bullet). A path that provably cannot write may stay, and the brief says it is not watched. A compound shell command that the classifier cannot read is refused in a tracked session. Spike S26 tests these paths. [D-252]
+- The classifier of compound shell commands is the connector's `pre_tool` (SP3, `04` F.4). Hooks cannot deny local writes on a path that they cannot see, so turning the feature off closes the path. Where it cannot be turned off, SP1 refuses the session's tracked server operations, and the brief states that local file and git writes on that path are not stopped. [D-252]
+- A small helper process per host session sends the heartbeat and runs the drift timer, with no machine-wide daemon. It renews only while it can prove that its session still owns the claim. When ownership or liveness is unknown, it stops and the lease runs out. Spike S27 tests it. Fallback: no timer, and the lease runs out during a long idle time. [D-252]
+- No telemetry exporter runs on a consumer machine. The connector keeps redacted local diagnostics only. The format is in the LLD. [D-252]
 - `connect` detects hosts and frameworks. The operator approves each repo-to-project link. [D-59] [D-98]
 - SP3 builds `connect` and `connect --reauth` as one module. SP6 ships it inside the CLI. [D-240]
+- "The connector command", "the upgrade command" and "the trusted CLI" in this design are one program: the product CLI that SP6 ships, with the connector parts that SP3 builds (D-240 Q22). [D-252]
 - The central UI holds the settings of each connector and repo, and sends them at session start. An "add a machine" screen shows the command and the one-time code. A protected file changes by an approval that `connect` applies and acknowledges. [D-245]
+- For a connector, tokens come from Keycloak by its device grant. The client keeps the device code, the screen shows the user code, and the operator approves on the signed-in page. Enrolment also returns the server epoch. [D-252]
+- The machine stays not linked until both clients are enrolled. SP1 refuses a client of a machine that is not fully enrolled. After a crash the same enrolment attempt resumes. Cancel or expiry revokes the clients that did enrol, in either order. If one credential is lost later, the machine returns to not linked until it is enrolled again. [D-252]
 - The UI shows when each connector last applied its settings. [D-248]
 - A local repair screen covers a connector that cannot reach the server. [D-245]
 - Repo intake at the link captures the test command, the test platform, the result adapter and the report paths (`04` F.5.1). A repo without them cannot close work items. [D-134] [D-151] [D-203]
@@ -221,19 +240,28 @@ Names of tools, events and messages come from `04-interfaces.md`. They are all [
 - Repo intake also captures per-repo path lists. They name the paths that count as source for the hard block and as tracked work when the server is unreachable. The lists have a default and change under AP-PROC. [D-240]
 - When the operator approves a repo link, the server creates that repo's standing Chore enabler (§6.4.3). A consumer agent claims a chore Task under it with a branch, a PR check and a passing test. Rule T holds. No Feature, seal or approval is needed. [D-187] [call]
 - The repo link writes the catalog and the project store, so it carries one operation id and resumes after an interruption (C.2.2). [D-218]
-- Committed footprint: the pointer and the plugin enable. Per machine: tokens and the server address. [D-59]
+- Committed footprint: the pointer and the plugin enable. Per machine: tokens and the server address. [D-59] The per-host rules file is also committed, beside the pointer. [D-252]
+- Host memory that the connector writes: the pointer section, the promoted lesson skill files, and one rules file per host for the discipline text. It never writes host auto memory, other instruction files or global files, and never user-written text. On a conflict in a file it manages, it stops and shows the conflict. It never reads or scans the operator's private host memory. The pointer says that the tracker is the source of truth. [D-252]
+- The rules file is managed by the connector and protected: a change always needs the operator's approval (D-132 class one), because it holds the discipline text. An upgrade carries its rules-file edit inside the one upgrade approval. If a user edits the file, the connector stops and shows the drift. It never overwrites the edit. A generated local cache of the approved committed file is allowed. The path per host is an LLD detail. [D-252]
 - The connector creates one git worktree per claimed item on each machine. [D-104]
+- For a claim that needs a worktree, tracked writes stay blocked until the session works in that worktree and its write targets are checked. If the host cannot move the session there, the operator starts a new session in the worktree folder, and it takes over the claim (PM §6.4.1). In the unattended loop, a failed restart parks the work. A missing or broken worktree is repaired without switching the main checkout. [D-252]
 - A worktree finds its project through the git common directory of its repo. If that gives no match, the connector uses the repo's remote URL. So every worktree of a linked repo maps to the same project. [D-218] [call]
 - Worktree cleanup: the connector removes a worktree when its item is Closed and a retention period has passed (§6.4.3). Worktree retention is a project setting, default 7 days [D-245]. Branches stay. On Windows it clears read-only file flags first. A worktree with unpushed commits stays, and the brief reports it. [D-192] [call C101] [call]
 - Framework adapters map Superpowers specs and plans and ECC output to items, evidence, handoffs and lesson candidates. [D-59]
-- Hook scripts, connector settings and MCP files need the operator's approval to change. A drift hash reports changes. [D-132]
+- Hook scripts, connector settings and MCP files need the operator's approval to change. A drift hash reports changes. [D-132] The per-host rules file joins this list (class one). [D-252]
 - On OpenCode these are every `opencode.json` and `opencode.jsonc` at any depth, the same files under each `.opencode/`, every `.opencode/plugins/` directory, and each local plugin directory that those files name. The list follows spike S3 (`04` F.4). The AGENTS.md pointer section stays unlocked by an active item (D-132 class two). Agents, commands and skills under `.opencode/` stay free. [D-250]
 - A connector switch (`06` H.3.1 phase 4) is an AP-PROC change of protected files. A `connect` switch mode makes every edit as one AP-PROC change after the final import. [D-237] [D-240]
 - SP1 marks the switch passed only when the connector's drift and contract reports show the approved files and the connector's report shows the tamheed plugin disabled in that repo. [D-237] [D-241]
+- The switch mode disables the tamheed plugin under the AP-PROC approval. Claims stay blocked until a fresh session shows that the old note does not come back. A failed switch restores the old plugin state. [D-252]
 - Coexistence with tamheed in one repo: SP3 and the separate import tool of SP5 never write the heading text "## Tamheed progress tracking" or the tamheed note span markers. Only the switch step removes the span. One test asserts it. [D-240] [D-245]
 - A second test opens a new legacy session after the switch and checks that the note does not come back. [D-241]
 - The unattended loop: SP3 ships a loop driver that starts one host session per item. SP1 picks and claims atomically. SP2 gives the brakes and the parking notice. [D-240]
+- Once a loop session is initialized, it picks and claims for itself through the SP1 picker, atomically. Brakes are checked before each dispatch, and a brake stops the next dispatch. Only the operator stops the loop (a stop word typed by the operator, or stop in the web UI). The current headless session then hands off and ends. A headless session never answers an approval; approvals wait in the web inbox. [D-252]
 - The connector keeps a local journal for offline replay. Claims and approvals never queue. [D-11] [D-121 R9]
+- Offline replay covers only the facts that the connector records. MCP calls go from the host to the server directly, so MCP writes do not queue while the server is down. The next brief lists what is unsent or unknown. [D-252]
+- Package integrity: the trusted CLI, the product CLI (D-252 apply, M4), checks the separate signed connector package against the signed list of the installed release. It uses signed data kept outside the package (the pilot bundle when offline). It checks at install, upgrade and `connect`, and at each session start when the start hook runs it. On OpenCode, which has no start hook, the check runs in the initialization of each session (the OpenCode session gate above), which calls the trusted CLI for every session, read-only ones included. [D-252] The connector's own report is only a second check. SP1 takes the result from the trusted CLI's own check, bound to the session, not from the connector's report. [D-252] A mismatch or missing signed data quarantines the session until a repair. Limit, stated in the guide: plugin code that the host loaded before the check has already run. [D-252]
+- Upgrade: the operator approves one upgrade, the signed package digest and the protected-file edits in each affected repo, in the web UI or at the upgrade command. Floating auto-update is off; versions are pinned. After the upgrade each session rechecks the loaded version. On a failure the connector restores the last compatible signed version and reports it. [D-252]
+- The connector command has `unlink` (one repo) and `uninstall` (the machine), each approved in the web UI. They first drain the journal (send what is unacknowledged) or record the operator's discard. They remove only the entries that the connector manages and keep user settings and committed history. They release or hand off an Active claim and keep a worktree with unpushed commits. Uninstall also disables the plugin and revokes the machine's Keycloak clients. A machine that cannot reach the web UI can still uninstall after a local confirmation: it wipes its credentials, and the revocation and the purge confirmation wait for the next contact or are done from the web UI. A lost machine is removed from the web UI: its clients are revoked there, with no claim of a local scrub. [D-252]
 - The local journal replays in one order per repo. A stuck record stops only its repo. An age cap and a size cap stop new tracked work on that machine. An unacknowledged record is never deleted, except by a purge or the operator's recorded discard (`04` F.4). [D-250]
 
 ### C.2.10 Web control plane (sub-project 4)
@@ -254,6 +282,10 @@ Names of tools, events and messages come from `04-interfaces.md`. They are all [
 | A named screen later edits, restarts and rolls back the Keycloak server options | [D-245] |
 | An install with no backup destination shows a permanent warning. The recovery promise follows the newest complete copy that passed a check | [D-245] |
 | A health screen: mirrors, credentials, forge access, CI, providers, backups, enforcement, untracked work, queue | [D-121 R8] [call C77] |
+| The health screen shows "sign-in service down" when Keycloak is down while the server is up. An unauthenticated health read gives the session the same message for its brief | [D-252] |
+| The operator grants the 12-hour chat delegation for one machine in the web UI, after a fresh sign-in. The machine's screen revokes it (C.2.7) | [D-252] |
+| Web approval of a connector `unlink` (one repo) or `uninstall` (the machine). A lost machine is removed here: its Keycloak clients are revoked, with no claim of a local scrub | [D-252] |
+| Approval of one connector upgrade: the signed package digest and the protected-file edits in each affected repo. The upgrade command can take the same approval | [D-252] |
 | Views of agent runs, LLM calls and cost, work item flow and errors | [D-18] |
 | A live animated agent activity view. It shows each server and consumer agent with its state (active, idle, waiting, paused) and the work moving between them. A drill-down per agent shows its runs, tool calls and the messages between agents. Text stays on the server, a purge reaches it, and it shows as plain text. Details in the sub-project 4 design | [D-219] [call] |
 | Process template editing and reviewed template upgrades | [D-39] |
@@ -615,7 +647,7 @@ sequenceDiagram
     else contract check passed
         AP-->>CA: question text through the brief or the bridge reply
         CA->>HK: ask the operator with the host question tool
-        HK->>AP: pre-check before the dialog: the server checks the request id and the text hash, no pre-filled answers
+        HK->>AP: pre-check before the dialog: the server checks the request id and the text hash, no pre-filled answers, a live delegation and a request type that is not web-only
         HK->>OP: host question dialog
         OP-->>HK: answer
         HK->>HK: post-check: answer shape known, not a timeout answer
@@ -641,15 +673,18 @@ sequenceDiagram
 | 7-12 | The hook captures the answer from the host dialog. The model cannot type it | [D-16] |
 | 8 | Deny a question call that already carries answers | [call] |
 | 8 | `pre_tool` also covers the host question tool. The server checks the request id and the text hash before the dialog shows (`04` F.4) | [D-240] |
+| 8 | The pre-check also asks for a live delegation for this machine and a request type that is not web-only. If not, or if the pre-check fails or times out, the question goes to the web inbox. The pre-check is not the authorization (C.2.7) | [D-252] |
 | 11 | Reject an answer that the host timeout submitted, and an unknown answer shape | [call] |
 | 12 | The capture uses the approval token, which only hook scripts read | [D-26] |
 | 8, 11 | The hook checks that the shown question matches the server's stored text, choices and ids. Otherwise the request falls back to web approval | [D-171] |
 | 13 | A stale answer is recorded, never applied, and re-asked with a diff | [D-121 R6] |
 | 13 | A chat answer also needs the operator's Keycloak delegation for that machine, bound to the exact question. The delegation lasts 12 hours. When it expires, the approval waits in the web inbox | [D-245] |
+| 13 | At capture the server checks again the machine, the request, its type, the choices, the revision and the delegation. The operator grants the delegation in the web UI after a fresh sign-in | [D-252] |
 | 13, 18 | The first answer the server receives wins. Both channels show the result | [D-12] |
 | all | Chat approvals are trusted for every gate except web-only codes. The journal records the channel | [D-34] [D-68] [D-121 R13] |
 
-- The two tokens stop accidental forgery, not a determined agent. Hooks and the agent run as the same OS user. The operator accepts this risk. [D-34]
+- The two tokens stop accidental forgery, not a determined agent. Hooks and the agent run as the same OS user. [D-34] D-252 (P14) replaces the operator's acceptance of this risk: the spike below decides, as in `05` G.3 (approval forgery in chat). [D-252]
+- A spike tests, per host and operating system, whether a model-run command can read the approval credential or call the capture path without the operator (`06` H.4 S4). Where either works or stays unproved, chat approval is off on that host and system (web approval only). If it fails everywhere, chat approval returns to the operator for a redesign. [D-252]
 - The Keycloak delegation binds a chat answer to the operator, the machine and the exact question. [D-245]
 
 ## C.8 Sequence 3: feedback from an installation to a release

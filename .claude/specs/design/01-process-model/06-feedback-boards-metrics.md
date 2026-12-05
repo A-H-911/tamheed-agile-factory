@@ -75,7 +75,7 @@ Update 2026-12-05: the gap rulings of D-251 are applied to §10. Each changed pl
 - A Definition of Done view is generated per type. It lists the Closed rules that already exist: rule T (§7.3), the criteria evidence (§7.3) and the merge verification (§4.3, §6.4.3). It adds no rule. [D-203]
 - Swimlanes are derived: Expedite (Severity 1 Bug or Production Bug, unplanned urgent), then one lane per repo. [call C41]
 - The web control plane has a phone-friendly approval inbox, reachable through remote access when it is on. Push notifications are optional. [D-131] [D-245]
-- A health screen shows mirrors, credentials, forge access, CI, providers, backups, connector enforcement ("soft enforced"), untracked work and the approval queue. [D-121 R8] [call C77]
+- A health screen shows mirrors, credentials, forge access, CI, providers, backups, connector enforcement ("soft enforced"), untracked work and the approval queue. [D-121 R8] [call C77] Connector enforcement shows "soft enforced" only for a host with no hooks at all (D-29 level 1), and a quarantined session for an unsupported, older or unlisted host build, or one that fails its enforcement-hook checks (D-252, L1). [D-252]
 
 | Metric | Definition | Tag |
 |---|---|---|
