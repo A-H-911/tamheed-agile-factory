@@ -148,6 +148,8 @@ To the LLD (mechanical): G-05 re-orientation on resume (ownership is P12), G-06 
 
 To the spike plan (hands-on tests): FIRST in the plan, the OpenCode per-session gate (P10): OpenCode is built first (D-245 N5), and a "no" makes OpenCode read-only for tracked work, so it must be known before building starts (side agent's note, 2026-12-05). Then: tool hooks on MCP tools on both hosts (P5), `headersHelper` with a token that expires mid-connection and OpenCode OAuth with Keycloak (P11, S17), `onFailure: "block"` per version (X3), `additionalContext` and scope precedence (X6), Code Mode, subagents and compound shell (P13), credential access by a model-run command per host and system (P14), skills as slash commands on OpenCode (P3).
 
+LLD requirement (side agent's note, 2026-12-05): with no cap on product skills (P3 c), the LLD sets a size budget for skill names and descriptions in each session, beside the context budget of promoted lesson files, so that the count can grow without crowding every session.
+
 Spike plan requirement (side agent's note, 2026-12-05): many D-252 rows fail safe by stopping work (L1, P6, P8, P9, P10, P13, P14), and several depend on spikes S22 to S28 that have not run. The spike plan must include a one-page view: for each spike, what still works on each host if it fails, and the combined worst case, shown to the operator before building starts.
 
 The 17 diagrams of `flows.md` are checked by a lint script but not yet rendered. They render on the review page.

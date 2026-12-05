@@ -114,7 +114,7 @@ The decision lists and H.5 lists below are the output of `uv run completeness.py
 
 ### SP6 distribution
 
-- Decisions (50): F-07, F-14, F-15, F-16, F-17, D-13, D-17, D-19, D-20, D-24, D-32, D-33, D-74, D-121, D-127, D-130, D-151, D-154, D-155, D-157, D-159, D-161, D-162, D-167, D-168, D-171, D-175, D-177, D-178, D-182, D-184, D-191, D-192, D-203, D-206, D-218, D-227, D-234, D-236, D-237, D-239, D-240, D-241, D-242, D-245, D-247, D-248, D-249, D-250, D-252
+- Decisions (51): F-07, F-14, F-15, F-16, F-17, D-13, D-17, D-19, D-20, D-24, D-32, D-33, D-74, D-121, D-127, D-130, D-151, D-154, D-155, D-157, D-159, D-161, D-162, D-167, D-168, D-171, D-175, D-177, D-178, D-182, D-184, D-191, D-192, D-203, D-206, D-218, D-227, D-234, D-236, D-237, D-239, D-240, D-241, D-242, D-245, D-247, D-248, D-249, D-250, D-252, D-253
 - Capability rows: CA-21 (upgrades), CA-25 (tests also in every sub-project).
 - H.5 rows: H5-02, H5-06, H5-10, H5-11, H5-14.
 - H.2 exit test: M6 Distribution and v1.0. SP6 also owns the one-machine free-path exit test (D-245, S12) at M3, with every sub-project contributing (D-248, G14).
@@ -122,7 +122,7 @@ The decision lists and H.5 lists below are the output of `uv run completeness.py
 
 ### SP7 feedback server
 
-- Decisions (8): D-68, D-242, D-245, D-246, D-248, D-249, D-250, D-251
+- Decisions (9): D-68, D-242, D-245, D-246, D-248, D-249, D-250, D-251, D-253
 - Capability rows: CA-10 (feedback) and the D.2.1 public feedback channel, by this author's reading of D-246.
 - H.5 rows: H5-15.
 - H.2 exit test: built in M5, with its own end-to-end exit test, H5-15 (D-248, F6).
@@ -140,5 +140,5 @@ None. D-238 assigned every row that named no sub-project. Product and plan rows 
 
 ## Other findings
 
-- Resolved: the matrix check-result section (PD I.6) now reads F-01 to F-18 and D-01 to D-252, 270 rows. The last row is D-252 (D-250, H9) [D-251].
+- Resolved: the matrix check-result section (PD I.6) now reads F-01 to F-18 and D-01 to D-253, 271 rows. The last row is D-253 (D-250, H9) [D-251] [D-253].
 - The matrix assigns 164 decisions to SP1, about half of the log. Many are process-model rows that SP1 implements as engine rules and that the SP1 design cites in one scope row each.

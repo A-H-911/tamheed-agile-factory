@@ -1,0 +1,1220 @@
+# Spike plan data (design step 4). Edit this file, then run:
+#   uv run -q --with pyyaml python3 spikes.py check|render|--selftest
+# render writes plan.md and still-works.md. gaps.md is hand-written.
+# This is an execution plan over the spikes of PD H.4. It makes no new design.
+# Ruling ids read "D-252 P10". Former probe ids read "P-01"; since D-253 (E12) they are cases of a spike.
+
+header: |
+  This plan runs the spikes of PD H.4 (design step 4, milestone M0). It is not a new design.
+  Each spike answers one question with a measured result. The order is: the spikes, the technology batch,
+  the LLD, the exit-case specs, the D-243 page, then the skeleton build (D-248 G28, D-245 L1).
+  D-253 ruled this plan (`batch6.md`). Text that D-253 changed carries [D-253].
+
+  Rules for every run:
+  - S22 runs first (D-252 P10, PD H.4). Then the spikes whose failure returns a row to the operator or
+    amends a ruling. Then the rest, by the worst effect of a failure. A spike never runs before a spike it depends on.
+  - The order table is the priority. Each rig is set up once and runs its members and its parts of other spikes
+    in that order. A rig starts when its first member or part is next; rigs on different machines may run at the
+    same time. R8 holds only parts of other spikes [D-253 E2].
+  - Dependencies: S9 on S15 and S12 on S9 come from H.4 text. S26 runs after S23, because S23 adds each MCP path
+    that hooks cannot see to the S26 cases [D-253 E1]. S14 needs the results of S25 and S22, because its fallback
+    needs the brief before the first tool call [D-253 E5]. The others are the writer's reading: a shared stub
+    (S14 and S23 need the stub MCP server of S8), a first step (S2 after S1, S11 on S15's runtimes, S13 after S9),
+    or a start path (S27 on OpenCode starts in the S22 initialization).
+  - Each spike states its preconditions. A spike starts only when they hold [D-253 E5].
+  - A pass criterion is binary and is fixed before its spike runs [D-253 E7]. Where the rulings give no binary
+    bar, the item reads "pass bar to fix before the run", and gaps.md lists it. The operator fixes the bar
+    before that spike runs.
+  - A result is pass, fail, unproved or not applicable [D-253 D7]. "Fail" means the worst ruled branch of the
+    spike: the spike fails on every host, version, platform and runtime that it tests. A branch counts only when
+    the spike's own pass criterion tests its condition. A failure on one host, platform or runtime only is a
+    branch, listed under the spike. It removes only that cell of the support matrix in `still-works.md` [D-253 E8].
+  - A branch that rests on another test (S11 pinned build) is listed under the spike, but its effect belongs to
+    that other test. S14 and S23 carry a conditional effect on tracked writes: it holds only under the condition
+    stated with the spike [D-253].
+  - "Unproved" counts as fail. Some rulings say so in words: D-252 P14 (S4), D-252 P10 (S22), D-252 P13
+    (S23, S26), D-252 X3 (S24) and D-252 L1 (S3). For every other spike this is the H.2 M0 rule: a probe that
+    does not pass has its fallback recorded. This plan calls that the default. A case for a capability that
+    the pilot does not claim is "not applicable", not unproved [D-253 D7, D8].
+  - The former probes P-01 to P-10 are cases of their parent spikes. Each H.4 spike owns the evidence and the
+    fallback of its cases [D-253 E12]. P-03 is dropped: D-248 C9 needs configured, tested TLS for the private
+    address anyway [D-253 E11].
+  - Fallbacks [D-253 D6]: when a result matches a ruled fallback's trigger, the fallback is applied and recorded
+    at once, and whether the fallback itself works is recorded apart. A result that returns to the operator,
+    amends a ruling, has no ruled fallback, or is ambiguous goes to the operator on one results page.
+  - Go or no-go [D-253 D7]: the technology batch and the LLD start when every H.4 spike has a recorded result:
+    pass, or fail or unproved with its fallback applied or the operator's decision. The integrated parts stay
+    open: S6 until its M3 run, and the real-interface part of S19 until M5. If an integrated part fails, it
+    reopens the LLD.
+
+  Who runs what [D-253]:
+  - D1: this Mac's main session runs every rig in throwaway accounts, containers and VMs, a Linux VM included.
+    On the Windows machine the operator runs one reviewed, hash-pinned script (the R5 cases and the Windows half
+    of R7) and returns its redacted result file. The Windows machine's agent stays query-only. A missing run
+    leaves that case unproved.
+  - D3: paid model calls use a fixed budget for the spike window on the operator's existing Claude Code sign-in,
+    with a ceiling per spike. The operator sets the amount before the window. At the ceiling the spike stops,
+    and its open cases are unproved. Cases that need no model run without one. OpenCode uses a local model where
+    the model does not matter. OpenCode evidence never certifies Claude Code.
+  - D8: the operator confirms which devices exist (phones, VMs, the tailnet) before the window. A phone case runs
+    only for a capability that the pilot claims; Funnel only if it is a claimed host exit. A missing device makes
+    only that case unproved or not applicable.
+  - D2: the ngrok test (S19) measures real use against the 80% limits and simulates the quota refusal and the
+    retry locally. Real exhaustion and reset stay unproved, and the quota guard stays on.
+
+  Rig fit (checked against the H.4 text):
+  - The suggested groups hold, with these exceptions. S1, S2, S7 and S8 test Python SDKs and fit no host or
+    Docker rig: they form R6. S6 needs the Windows machine (R5). S10 needs clean machines (R7).
+  - S13 sits in the Docker rig but needs a VM program or nested virtualization, not only Docker. The runner VM
+    placement report stays in S13 [D-253 C9].
+  - S16 (a Forgejo container) sits in the Docker rig only for convenience; it tests a forge, not a runtime.
+  - S21 tests SP7's own Keycloak, so it runs only in the feedback rig (R4) [D-253 E4].
+  - S11 is scoped to the server image. It runs on each runtime of S15, the Windows runtimes in R5. The CLI's
+    own dependency is checked apart, as a case of S10 [D-253 C7, E3].
+  - S4 has Linux cases. They run in R8, a Linux VM with both hosts [D-253 E2].
+  - S17 runs in the Keycloak rig (R2) with its host half in R1. S4, S9, S11, S15 and S27 have Windows parts in R5.
+  - S19 holds provider cases and host-load cases [D-253 E6]. The two-Keycloak load test stays in S19 [D-253 C9].
+    It needs a local hook and an approval, which exist only after the build. It runs against R1 and R2
+    stand-ins and its real-interface part stays open until M5.
+
+  Milestones: each item's "needed by" list comes from the H.4 Gates column, or is marked as derived from H.2.
+  The H.4 Gates column names the milestone that uses a result. A dash there never waives D-245 L1: every spike
+  runs before the LLD [D-253 C5]. The milestone map at the end of this file (used by still-works.md) is the
+  writer's reading of H.2.
+
+  Isolation (every rig):
+  - Never install hooks, plugins or MCP servers into this repo's `.claude/` folder or into the operator's live
+    host configuration (user scope of Claude Code or OpenCode).
+  - Each host test uses a throwaway test repo in a temporary folder and a throwaway connector stub.
+  - Anything that needs a user-scope install (S25, and the user-scope half of S3) runs under a throwaway macOS
+    user account: clean home folder and keychain, no operator secrets, its real config paths checked before
+    results are read, removed after the run. A VM if anything escapes the account [D-253 D5].
+  - Containers and VMs are disposable. No spike touches the operator's real projects, tokens or Keycloak.
+
+  Evidence and the results folder [D-253 D4]:
+  - One result file per spike: the question, the pinned versions, a case table (case, expected, observed,
+    and pass, fail, unproved or not applicable), the result, the fallback applied and whether it works, who ran
+    the spike and who confirmed it.
+  - Committed under `13-spikes/`: reviewed spike scripts, synthetic fixtures and redacted results. The planned
+    layout is one folder per spike: `13-spikes/results/<spike id>/` with `result.md`, `scripts/` and `fixtures/`.
+    None of it exists yet.
+  - Raw logs and credentials stay outside the repo.
+  - Before each commit: a tested result scanner and a manual review. The scanner refuses any token, password,
+    secret, absolute path, host name, user name or e-mail address. "Tested" means it has its own test with
+    planted bad values. The scanner and the spike scripts are written and reviewed before the first spike runs.
+  - The result of the Windows script records the script's hash [D-253 D1].
+  - Every result names the exact versions of the rig (see each rig's "versions" list).
+
+effects: [unaffected, chat-approval-off, read-only, quarantine, blocked, returns-to-operator]
+severity: {unaffected: 0, chat-approval-off: 1, read-only: 2, quarantine: 3, blocked: 4, returns-to-operator: 4}
+blocking: [read-only, quarantine, blocked, returns-to-operator]
+
+capabilities:
+  host:   # applies to cc (Claude Code) and oc (OpenCode)
+    install_connect: Install, enrol both Keycloak clients, connect a repo
+    tracked_writes: Tracked writes through the server
+    claims: Claim, heartbeat and lease
+    chat_approval: Approval answered in the host chat
+    unattended_loop: The unattended loop
+    upgrade: Connector and host upgrade, tool list changes
+    brief: The brief that the model sees at start and at resume
+    windows_consumer: The host on a Windows consumer machine
+  server:
+    web_approval: Approvals in the web inbox
+    fresh_approval: Operations that need a fresh sign-in (step-up) [D-253]
+    agent_runtime: The agents and their waits for approvals (SP2)
+    a2a_peers: A2A with outside peers
+    mcp_endpoint: The MCP endpoint of the server
+    store: The project store
+    trusted_runs: Trusted runs in the sandbox
+    release_pipeline: The product's own release build and runs
+    server_install: The Compose stack on each certified runtime
+    cli_packages: The CLI through brew and choco
+    operator_sign_in: Ordinary operator sign-in (lockout, password policy)
+    remote_access: The web UI and sign-in from a phone or another machine
+    mobile_passkey: Passkeys from a phone browser [D-253]
+    phone_notices: iOS phone notices through ntfy
+    feedback_server: The feedback server (SP7)
+    restore_drill: Restore, Keycloak included (Gate C)
+    second_forge: Forgejo as a second forge in v1
+    build_order: The ruled build order (OpenCode first, both hosts at M3)
+
+milestones:   # from PD H.2. A capability with a blocking effect makes the milestone unreachable as ruled.
+  Pilot: {any_host: [install_connect, tracked_writes, claims, brief], server: [store, mcp_endpoint, trusted_runs, web_approval, fresh_approval, server_install, agent_runtime, operator_sign_in]}
+  M1: {server: [store, mcp_endpoint, trusted_runs, restore_drill, server_install, operator_sign_in, fresh_approval]}
+  M2: {server: [agent_runtime, web_approval, a2a_peers]}
+  # M3 needs no chat approval: web-only approval passes M3 when the H.2 limits hold (D-253 Q1).
+  M3: {all_hosts: [install_connect, tracked_writes, claims, brief], any_host: [windows_consumer], server: [restore_drill, server_install, build_order]}
+  M4: {server: [web_approval, operator_sign_in]}
+  M5: {server: [feedback_server]}
+  M6: {all_hosts: [unattended_loop], server: [cli_packages, release_pipeline, server_install]}
+  v1: {all_hosts: [tracked_writes, claims, unattended_loop], any_host: [windows_consumer], server: [release_pipeline]}
+
+pilot_rule: |
+  The pilot needs one host on one platform that is not Windows, with one free runtime of the support matrix
+  (H.2 Pilot row; the Windows consumer is not a pilot need) [D-253 E10]. The list below is the H.2 Pilot row:
+  install and connect, tracked writes, claims and the brief on that host, and the server capabilities of that
+  row. Chat approval, the unattended loop and upgrades are not in the Pilot row. Each listed spike must pass on
+  that host version, platform and free runtime, or its proved fallback must hold: a proved fallback counts
+  [D-253]. A spike that returns to the operator holds the pilot until the operator decides.
+
+support_rule: |
+  The support matrix is per platform, per runtime and per host version, not global [D-253 E8]. A runtime cell is
+  certified when S15, S9 and S11 pass on it. A failure removes only that cell. A Docker Desktop failure never
+  removes a passing free runtime. A platform with no passing free runtime is not certified and returns to the
+  operator (D-253 F3). A host version is certified on a platform only by the spikes that ran there; a platform
+  that a spike did not test stays unproved for that spike.
+
+support:
+  - {platform: Linux, item: Docker Engine, spikes: [S15, S9, S11], rig: R3}
+  - {platform: macOS, item: Docker Desktop, spikes: [S15, S9, S11], rig: R3}
+  - {platform: macOS, item: Colima, spikes: [S15, S9, S11], rig: R3}
+  - {platform: Windows, item: Docker Desktop, spikes: [S15, S9, S11], rig: R5}
+  - {platform: Windows, item: Docker Engine in WSL2, spikes: [S15, S9, S11], rig: R5}
+  - {platform: macOS, item: OpenCode version, spikes: [S22, S3, S4, S14, S17, S23, S25, S26, S27, S28], rig: R1}
+  - {platform: macOS, item: Claude Code version, spikes: [S24, S4, S14, S17, S23, S25, S26, S27], rig: R1}
+  - {platform: Linux, item: OpenCode version, spikes: [S4], rig: R8}
+  - {platform: Linux, item: Claude Code version, spikes: [S4], rig: R8}
+  - {platform: Windows, item: OpenCode version, spikes: [S4, S6, S27], rig: R5}
+  - {platform: Windows, item: Claude Code version, spikes: [S4, S6, S27], rig: R5}
+
+# Files that spikes.py scans for S-ids. Paths are relative to this folder.
+# prefix: what a spike's "sources" entry starts with when it cites that file.
+scan:
+  - {path: ../06-product-design/06-roadmap.md, prefix: PD}
+  - {path: ../08-subprojects/sp1-server-core.md, prefix: SP1}
+  - {path: ../08-subprojects/sp2-agents.md, prefix: SP2}
+  - {path: ../08-subprojects/sp3-connectors.md, prefix: SP3}
+  - {path: ../08-subprojects/sp4-control-plane.md, prefix: SP4}
+  - {path: ../08-subprojects/sp5-migration-feedback.md, prefix: SP5}
+  - {path: ../08-subprojects/sp6-distribution.md, prefix: SP6}
+  - {path: ../08-subprojects/sp7-feedback-server.md, prefix: SP7}
+  - {path: ../12-consumer/grid.yaml, prefix: grid}
+  - {path: ../12-consumer/batch5.md, prefix: batch5}
+  - {path: ../12-consumer/apply-gaps-5.md, prefix: apply-gaps-5}
+  - {path: ../11-constraints/facts.md, prefix: facts}
+  - {path: ../12-consumer/host-facts.md, prefix: host-facts}
+  - {path: ../../decisions-log.md, prefix: D-, log: true}
+
+rigs:
+  R1:
+    name: Throwaway connector per host
+    machine: This Mac, under a throwaway macOS user account. The Windows parts run in R5, the Linux parts in R8
+    runs: This Mac's main session (D-253 D1)
+    needs: Claude Code and OpenCode at pinned versions; a connector stub (hooks or plugin); a stub MCP server that logs headers, `_meta`, session ids and calls (from R6); a stub claim service for S27
+    accounts: A Claude Code sign-in (paid model calls within the D-253 D3 budget); OpenCode with a local model where the model does not matter
+    isolation: Test repo in a temporary folder. Never this repo's .claude/ folder or the operator's live host config. S25 and every user-scope install run only under the throwaway account of D-253 D5
+    evidence: Case tables per host and version; the stub's call log with ids replaced by placeholders
+    versions: [Claude Code, OpenCode, OS, the local model name, connector stub commit]
+  R2:
+    name: Keycloak and phone rig
+    machine: This Mac (Keycloak and PostgreSQL in Docker); the phones that the operator confirms, on the LAN, for the S18 cases P-04 and P-06 (D-253 D8)
+    runs: This Mac's main session; the operator holds the phones (D-253 D1, D8)
+    needs: Keycloak at a pinned version with a throwaway realm made by the Admin API; a local CA for P-04; a passkey and a TOTP app
+    accounts: None for Keycloak. P-06 uses ntfy.sh with no account
+    isolation: A throwaway realm and database. Never the operator's real identities or devices' real accounts
+    evidence: Realm settings export with secrets removed; case tables
+    versions: [Keycloak, PostgreSQL, Docker runtime, phone OS and browser]
+  R3:
+    name: Docker rig
+    machine: This Mac (Docker Desktop and Colima), a Linux VM (Docker Engine). The Windows runtimes run in R5
+    runs: This Mac's main session (D-253 D1)
+    needs: The runtimes of S15; a second rootless daemon in a non-privileged container (S9); a daemonless image builder (S12); a VM program for S13; a Forgejo container (S16)
+    accounts: None. Docker Desktop only under its free licence terms (facts C)
+    isolation: Disposable containers, volumes and VMs. No host path of the operator's data is mounted
+    evidence: Case tables per runtime, the negative-test outputs of S9, image digests, SQLite version per runtime
+    versions: [Docker Desktop, Colima, Docker Engine, Linux distribution, SQLite, the image builder, the VM program, Forgejo]
+  R4:
+    name: Feedback rig
+    machine: This Mac, as SP7's own Compose project beside an installation stand-in (R1 and R2)
+    runs: This Mac's main session (D-253 D1)
+    needs: SP7's own Keycloak and PostgreSQL; the ngrok agent as a container on a separate entry network; a stand-in local hook and approval for the S19 load test; a local stand-in for the quota refusal (D-253 D2)
+    accounts: The operator's ngrok free account, for real use only, never run out (D-253 D2); the operator's tailnet only if Funnel is a claimed host exit (D-253 D8)
+    isolation: Own Compose project, loopback listener, no shared volume, network, credential or Docker socket with the stand-in installation (SP7 U23)
+    evidence: Request and byte counts against the 80% limits; the simulated refusal and retry log; memory and start times; a scan showing that ngrok reaches no admin console
+    versions: [Keycloak, PostgreSQL, ngrok agent, Docker runtime]
+  R5:
+    name: Windows rig
+    machine: The Windows machine, under a throwaway user account
+    runs: The operator, with one reviewed, hash-pinned script that returns a redacted result file. The Windows machine's agent stays query-only (D-253 D1)
+    needs: Git with long paths; Claude Code and OpenCode; Docker Desktop and Docker Engine in WSL2; a clean user for S10
+    accounts: Same as R1 for the hosts
+    isolation: Test repo in a temporary folder with a long path. Never the field repos on that machine
+    evidence: Case tables; export round-trip diffs (expected empty); the script's hash
+    versions: [Windows build, Git, Claude Code, OpenCode, Docker Desktop, WSL2 distribution]
+  R6:
+    name: Python SDK rig
+    machine: This Mac, in a container
+    runs: This Mac's main session (D-253 D1)
+    needs: Google ADK, the A2A Python SDK and its conformance kit, the Python MCP SDK; a stub model
+    accounts: None
+    isolation: Container only
+    evidence: Conformance kit output; contract test output; crash and restart logs
+    versions: [Python, ADK, A2A SDK, A2A conformance kit, MCP SDK, SQLite]
+  R7:
+    name: Clean-machine packaging rig
+    machine: A clean macOS user account or VM, and a clean Windows VM or user account
+    runs: This Mac's main session for the macOS half; the operator's Windows script for the Windows half (D-253 D1)
+    needs: A local Homebrew tap folder and a local Chocolatey package
+    accounts: None
+    isolation: Clean accounts or VMs only
+    evidence: Install and start logs per machine
+    versions: [macOS, Windows, Homebrew, Chocolatey, the bundled Python, its SQLite]
+  R8:
+    name: Linux host rig [D-253 E2]
+    machine: A Linux VM on this Mac with both hosts
+    runs: This Mac's main session (D-253 D1)
+    needs: Claude Code and OpenCode at pinned versions; the connector stub and the stub capture path of R1
+    accounts: Same as R1 for the hosts
+    isolation: A disposable VM with no operator secrets
+    evidence: Case tables per host and version
+    versions: [Linux distribution, Claude Code, OpenCode, the local model name, connector stub commit]
+
+spikes:
+  - id: S5
+    removed: D-246 (N6) removed S5, GitHub issue label retention. Feedback goes to the feedback server.
+
+  - id: S22
+    first: true
+    title: OpenCode per-session gate
+    question: Does OpenCode give a signal for each new session id before its first tool call, so that the first tracked action waits until that session is initialized (brief, contract test, epoch read)?
+    pass: The signal comes before the first tool call of each new session tried, including sessions started in parallel.
+    bar_open: The number of new sessions and of sessions started in parallel. A race needs many trials.
+    preconditions: R1 ready with a pinned OpenCode, a local model, and a connector stub that logs the signal and each tool call.
+    gates: First (PD H.4, D-252 P10)
+    milestones: [M3]
+    milestone_basis: derived from H.2 (OpenCode is built first and must pass M3)
+    pilot: must pass on the pilot's OpenCode version, else OpenCode does no tracked work and the build order returns to the operator.
+    results:
+      pass: OpenCode stays the first-built host (D-245 N5).
+      fail:
+        text: OpenCode sessions do no tracked work (read and web approval only) until a later host version gives a signal. This changes OpenCode's place as the first-built host, and the row returns to the operator.
+        basis: ruled
+        cite: PD H.4 S22, D-252 P10
+        effects:
+          oc: {tracked_writes: read-only, claims: read-only, chat_approval: chat-approval-off, unattended_loop: read-only}
+          server: {build_order: returns-to-operator}
+      unproved: {as: fail, basis: ruling, cite: "D-252 P10: with no reliable signal, OpenCode does no tracked work"}
+    fail_class: returns-to-operator
+    fail_cite: D-252 P10, D-245 N5
+    fallback: OpenCode does no tracked work until a later host version gives a signal; the operator decides the build order (PD H.4 S22, D-252 P10).
+    sources: [PD H.4, SP3 2.2, grid C-09, grid C-14, grid C-16, grid C-17, grid C-18, grid C-19, grid C-21, grid C-22, batch5 P10, batch5 Part C, apply-gaps-5 M5, D-252 P10]
+    rig: R1
+    needs: {machine: [this Mac], accounts: [], paid_calls: "no, a local model can start OpenCode sessions"}
+    depends_on: []
+
+  - id: S4
+    title: Chat answer capture, Claude Code and OpenCode
+    question: Does the hook receive the operator's answer, and can it tell a timeout or pre-filled answer? For OpenCode, does the form reply belong to the question tool? Per host and per operating system, can a model-run command read the approval credential, or call the connector's capture path or its local socket without the operator?
+    pass: The answer shape is stable on pinned versions of both hosts. Timeout and pre-filled answers are detectable. The contract test exists. Neither model-run way works. Each host and operating system gets its own result.
+    bar_open: The repeat count and the version span of "stable".
+    preconditions: R1, R8 and the reviewed R5 script ready; a stub capture path and local socket for the model-run attempts; the Claude Code budget of D-253 D3 set.
+    gates: M3 (PD H.4)
+    milestones: [M3]
+    milestone_basis: H.4
+    milestone_note: "A fail stops no milestone. D-253 Q1: if chat capture fails everywhere, web-only approval lets M3 pass when the H.2 limits hold (operator time, answers, verification wait, correctness). Chat approval waits for its redesign (D-252 P14). An unlinked or quarantined host already cannot answer in chat."
+    results:
+      pass: Chat approval is on for each host and system that passes. S3 and S4 set the first host floors.
+      fail:
+        text: Chat approval fails on every host and system, so chat approval returns to the operator for a redesign. Web approval still works, and M3 passes with web-only approval when the H.2 limits hold (D-253 Q1).
+        basis: ruled
+        cite: D-252 P14, PD H.4 S4, D-253 Q1
+        effects:
+          cc: {chat_approval: returns-to-operator}
+          oc: {chat_approval: returns-to-operator}
+      unproved: {as: fail, basis: ruling, cite: "D-252 P14: where either way works or stays unproved, chat approval is off on that host and system"}
+    branches:
+      - {when: The capture fails on one host or system, then: Chat approval is off there. Web approval only, cite: "PD H.4 S4, D-74, D-252 P14"}
+      - {when: A model-run command can read the approval credential or call the capture path, then: Chat approval is off on that host and system, cite: D-252 P14}
+    fail_class: returns-to-operator
+    fail_cite: D-252 P14
+    fallback: Chat approval off for that host; web approval only. If it fails everywhere, chat approval returns to the operator for a redesign (PD H.4 S4, D-252 P14), and web-only approval carries M3 (D-253 Q1).
+    sources: [PD H.4, SP2 2.2, SP3 2.2, SP3 8 U24, SP4 2.2, SP6 2.2, grid C-05, grid C-16, grid C-57, grid C-58, grid C-59, batch5 P14, D-252 P14, D-253 Q1]
+    rig: R1
+    also_rigs: [R5, R8]
+    needs: {machine: [this Mac, a Linux VM, the Windows machine], accounts: [Claude Code sign-in], paid_calls: "yes, the model must call the question tool on Claude Code"}
+    depends_on: []
+
+  - id: S7
+    title: A2A 1.0 SDK conformance
+    question: Does the Python A2A SDK pass the conformance kit for our task types?
+    pass: The kit passes for JSON-RPC with streaming, for each listed task type.
+    bar_open: The list of "our task types".
+    preconditions: R6 container with the pinned A2A SDK and its conformance kit.
+    gates: M2 (PD H.4)
+    milestones: [M2]
+    milestone_basis: H.4
+    results:
+      pass: The SDK serves A2A as D-37 rules.
+      fail:
+        text: Bridge-only would change D-37. The operator decides between an own A2A layer and a new decision.
+        basis: ruled
+        cite: PD H.4 S7, D-170, D-37
+        effects:
+          server: {a2a_peers: returns-to-operator}
+      unproved: {as: fail, basis: default}
+    fail_class: returns-to-operator
+    fail_cite: D-170, D-37
+    fallback: The operator decides, own A2A layer or a new decision (PD H.4 S7, D-170).
+    sources: [PD H.4, SP2 2.2]
+    rig: R6
+    needs: {machine: [this Mac], accounts: [], paid_calls: "no"}
+    depends_on: []
+
+  - id: S15
+    title: Docker programs
+    question: Does Docker Compose run the stack on each certified runtime?
+    pass: Per runtime - Compose runs the stack on Docker Engine on Linux, and on Docker Desktop and the free programs (Colima, Docker Engine in WSL2) on macOS and Windows. Each runtime gets its own result. A platform passes when at least one free program passes on it [D-253 E8].
+    preconditions: The runtimes installed on R3 (and by the R5 script on Windows); the stack's Compose file and images.
+    gates: none in H.4; before the LLD (D-245 L1)
+    milestones: [M1, M3]
+    milestone_basis: derived from H.2 (the Compose stack is in the M1 delivery; the free-path exit test runs at M3)
+    pilot: only the cell of the pilot's platform and free runtime must pass.
+    results:
+      pass: Docker Compose on a free runtime is the one install mode (D-245 S3).
+      fail:
+        text: Try another free Compose runtime on that system. If none passes, that platform is not certified and returns to the operator. Docker for all stays; never a paid Docker Desktop, never a mode with no Docker. S15 has no VM fallback, because the D-227 sandbox VM needs the S9 result (D-253 F3).
+        basis: ruled
+        cite: D-253 F3, D-245 S3
+        effects:
+          server: {server_install: returns-to-operator}
+      unproved: {as: fail, basis: default}
+    branches:
+      - {when: Compose fails on one runtime, then: "That runtime leaves the support matrix. A passing free runtime still certifies its platform. A Docker Desktop failure never removes a passing free runtime", cite: D-253 E8}
+      - {when: Compose fails on every free program of a platform, then: "Try another free Compose runtime on that system. If none passes, that platform is not certified and returns to the operator", cite: D-253 F3}
+    fail_class: returns-to-operator
+    fail_cite: D-253 F3
+    fallback: Another free Compose runtime on that system; else that platform is not certified and returns to the operator. No VM fallback for S15 (D-253 F3).
+    sources: [PD H.4, SP6 2.2, D-245 S3, D-245 N1, D-253 F3, facts C, facts hands-on]
+    notes: SP6 2.2 names this spike "Free container runtimes" with no id. facts.md also lists Podman Desktop and Rancher Desktop as other free programs. Results for passing platforms stand.
+    rig: R3
+    also_rigs: [R5]
+    needs: {machine: [this Mac, a Linux VM, the Windows machine], accounts: [], paid_calls: "no"}
+    depends_on: []
+
+  - id: S20
+    title: Keycloak lockout, recovery codes and password length
+    question: Can Keycloak enforce the old lockout (10 failures in one hour, a 15-minute lock) and ten recovery codes? Can a Keycloak password policy enforce the minimum password length of 15 characters?
+    pass: Keycloak enforces these values. The spike checks the password length with the lockout values.
+    preconditions: R2 Keycloak with a throwaway realm made by the Admin API; the product backup of the realm for case P-02.
+    gates: none in H.4; before the LLD (D-245 L1)
+    milestones: [M1]
+    milestone_basis: derived from H.2 (operator sign-in on the M1 page)
+    pilot: the 15-character length must pass, else the row waits for the operator (D-250 H3). The lockout and the codes pass, or their proved fallback holds (Keycloak's documented defaults, D-248 G20).
+    results:
+      pass: The old values hold in Keycloak (D-248 G20).
+      fail:
+        text: The password length row returns to the operator. A lower default is never taken silently.
+        basis: ruled
+        cite: D-250 H3
+        effects:
+          server: {operator_sign_in: returns-to-operator}
+      unproved: {as: fail, basis: default}
+    branches:
+      - {when: The lockout or the codes cannot be set, then: "Keycloak's documented defaults: 30 failures, a wait up to 15 minutes, a reset after 12 hours, 12 codes", cite: D-248 G20}
+      - {when: The 15-character length cannot be enforced, then: The row returns to the operator, cite: D-250 H3}
+    fail_class: returns-to-operator
+    fail_cite: D-250 H3
+    fallback: Lockout and codes fall back to Keycloak's documented defaults (D-248 G20). The password length returns to the operator (D-250 H3).
+    cases:
+      - id: P-02
+        was: P-02
+        title: Keycloak restore drill
+        pass: After a restore of the Keycloak database and configuration from the product backup, the realm is back, old sessions end and each client must enrol again (D-245 K4, K5).
+        fail:
+          text: No ruled fallback. The result goes to the operator (D-253 D6).
+          basis: reading
+          cite: "facts A hands-on; D-245 K4, K5 assume the restore works"
+          effects:
+            server: {restore_drill: returns-to-operator}
+        sources: [facts A, facts hands-on, D-245 K4, D-245 K5]
+        notes: "Writer's placement: P-02 had no parent spike. S20 shares its Keycloak rig and its milestone M1 [D-253 E12]."
+    sources: [PD H.4, SP1 2.2, SP1 8 G20, D-248 G20, D-249 H3, D-250 H3]
+    rig: R2
+    needs: {machine: [this Mac], accounts: [], paid_calls: "no"}
+    depends_on: []
+
+  - id: S9
+    title: Sandbox trust limit
+    question: Does the second daemon hold the D-177 trust limit? How does it run?
+    pass: Denied network hosts fail and allowlisted hosts pass. Server volumes are not reachable. Unprivileged jobs. No daemon sockets or runner credentials in jobs. No writable state shared across projects. CPU, memory and disk limits hold. Windows - the token identity is apart from the test process. Hooks stay responsive under test load. Negative tests - a privileged container, a host-path mount, the server's daemon socket and the VM host each fail. The second daemon runs rootless in a non-privileged container. It also runs on the free programs of S15. Each runtime gets its own result [D-253 E8].
+    preconditions: S15 has passed on the runtime under test; a rootless daemon image; the negative-test jobs.
+    gates: M1 (PD H.4)
+    milestones: [M1, Pilot]
+    milestone_basis: H.4 (M1); derived from H.2 (the pilot needs the sandbox)
+    pilot: must pass on the pilot's runtime, or its proved fallback holds - a rootless daemon in its own VM, only if S9 shows that a rootless daemon cannot run in a non-privileged container and the VM passes the same tests (D-227).
+    results:
+      pass: The second daemon runs rootless in a non-privileged container (PD C.2.8).
+      fail:
+        text: No trusted runs. The Verifier cannot close a story through the sandbox.
+        basis: ruled
+        cite: PD H.4 S9, D-227
+        effects:
+          server: {trusted_runs: blocked}
+      unproved: {as: fail, basis: default}
+    branches:
+      - {when: A rootless daemon cannot run in a non-privileged container, then: "A rootless daemon in its own VM, if it passes the same tests. It changes the Compose stack", cite: "PD H.4 S9, D-227, D-245 S3 clarified"}
+      - {when: S9 fails on one runtime only, then: That runtime leaves the support matrix. The others stay, cite: D-253 E8}
+      - {when: Any other failure, then: No trusted runs, cite: PD H.4 S9}
+    fail_class: ruled-fallback
+    fail_cite: D-227
+    fallback: A rootless daemon in its own VM, only if S9 shows that a rootless daemon cannot run in a non-privileged container. Else no trusted runs (PD H.4 S9, D-227).
+    sources: [PD H.4, SP1 2.2, SP2 2.2, SP6 2.2, D-227, D-245 S3]
+    rig: R3
+    also_rigs: [R5]
+    needs: {machine: [this Mac, a Linux VM, the Windows machine], accounts: [], paid_calls: "no"}
+    depends_on: [S15]
+
+  - id: S17
+    title: MCP sign-in through Keycloak, per host
+    question: Can Claude Code and OpenCode sign in to the MCP server through Keycloak? On Claude Code, does headersHelper get a fresh token from the connector command on each connection, also when a token expires during a long connection? On OpenCode, does its OAuth work with Keycloak?
+    pass: The MCP sign-in works in Claude Code and in OpenCode. Both credential flows of a connector (the MCP credential and the approval credential, each a Keycloak client enrolled by device code) pass on each host.
+    preconditions: R2 Keycloak realm served over HTTPS from a local CA; the R1 hosts at pinned versions; the stub MCP server; the Claude Code budget of D-253 D3 set.
+    gates: none in H.4; before the LLD (D-245 L1, SP1 2.2, SP3 2.2)
+    milestones: [M3]
+    milestone_basis: derived from H.2 (connectors)
+    pilot: "must pass on the pilot's host, or its proved fallback holds. Claude Code: a server-issued token for the MCP path only (D-248 C7). OpenCode: native OAuth, else a proved short-lived token that the connector delivers and renews (D-253 F4). The approval credential must enrol (D-252 P15)."
+    results:
+      pass: Machine clients hold Keycloak identities on both hosts (D-245 K1).
+      fail:
+        text: If the approval credential cannot enrol on a host, the machine stays unlinked (D-252 P15). On OpenCode, with no native OAuth and no proved short-lived connector-renewed token, OpenCode stays unlinked and its first-built place returns to the operator. Never a static token (D-253 F4).
+        basis: ruled
+        cite: D-253 F4, D-252 P15, D-248 C7
+        effects:
+          cc: {install_connect: blocked}
+          oc: {install_connect: blocked}
+          server: {build_order: returns-to-operator}
+      unproved: {as: fail, basis: default}
+    branches:
+      - {when: The MCP sign-in fails on Claude Code, then: "Only its MCP path falls back to a server-issued token. Its approval hook, the other host and the runners keep Keycloak identities. No long-lived token goes into the host config, and there is no new token issuer", cite: "D-248 C7, D-252 P11"}
+      - {when: Native OAuth with Keycloak fails on OpenCode, then: "A proved short-lived token that the connector delivers and renews. Else OpenCode stays unlinked and its first-built place returns to the operator. Never a static token", cite: D-253 F4}
+      - {when: The approval credential cannot enrol on a host, then: The machine stays unlinked, cite: "D-252 P15, D-253 F4"}
+      - {when: A token refresh cannot run, then: Tracked work stops and the screen shows the repair, cite: D-252 P11}
+    fail_class: returns-to-operator
+    fail_cite: D-253 F4, D-252 P15
+    fallback: "Claude Code: only its MCP path falls back to a server-issued token (PD H.4 S17, D-248 C7), with no long-lived token in the host config and no new issuer (D-252 P11). OpenCode: native OAuth first, else a proved short-lived connector-renewed token, else unlinked; never a static token (D-253 F4)."
+    cases:
+      - id: P-05
+        was: P-05
+        title: Introspection delay after a revoke
+        pass: The delay after a revoke, a logout and a not-before push is recorded. No bar is needed - D-245 K3 accepts that a revoke made only in Keycloak lasts until the token expires.
+        fail:
+          text: Nothing changes. SP1 checks tokens offline and its own deny is immediate.
+          basis: ruled
+          cite: D-245 K3
+        fallback: A revoke made only in Keycloak lasts until the token expires (5 minutes); a deny that SP1 commits is immediate (D-245 K3).
+        sources: [facts A, facts hands-on, D-245 K3]
+        notes: "Writer's placement: P-05 had no parent spike. S17 tests the same Keycloak tokens [D-253 E12]."
+    sources: [PD H.4, SP1 2.2, SP1 8 C8, SP3 2.2, grid C-03, grid C-07, grid C-74, batch5 X1, batch5 P11, apply-gaps-5 carried, D-245 K1, D-248 C7, D-248 C8, D-252 X1, D-252 P11, D-253 F4, facts B, facts hands-on]
+    notes: facts A and B - Keycloak supports MCP revisions after 2025-03-26 only as Experimental (feature flags resource-indicators and cimd). The facts.md hands-on item (dynamic registration, a pre-registered client, the resource parameter, HTTPS from a local CA) is part of S17. apply-gaps-5 carries "how the high-water epoch reaches each MCP write on each host" to S17 and S23.
+    rig: R2
+    also_rigs: [R1]
+    needs: {machine: [this Mac], accounts: [Claude Code sign-in], paid_calls: "yes, a few short Claude Code sessions"}
+    depends_on: []
+
+  - id: S11
+    title: SQLite runtime probe
+    question: Does the SQLite of the Docker image give what the store needs?
+    pass: The authorizer callback works per connection. ATTACH is refused. WAL mode holds on Docker volumes with one writer and parallel readers, through a crash. The online backup API gives a consistent copy during writes. The SQLite version is recorded per runtime. Each runtime gets its own result [D-253 E8].
+    preconditions: S15 has passed on the runtime under test; the server image is built.
+    gates: M1 (PD H.4)
+    milestones: [M1, Pilot]
+    milestone_basis: H.4 (M1); derived from H.2 (the pilot needs the store)
+    pilot: must pass on the pilot's runtime, or its fallback holds - a pinned own SQLite build in the image, proved by the same cases (PD H.4 S11).
+    results:
+      pass: The image's SQLite serves the store.
+      fail:
+        text: An own SQLite build is pinned in the image. If a pinned build cannot meet the need, a store change goes to the operator (that branch rests on a test of the pinned build).
+        basis: ruled
+        cite: PD H.4 S11, D-245
+        effects: {}
+      unproved: {as: fail, basis: default}
+    branches:
+      - {when: The image's SQLite lacks a feature, then: Pin an own SQLite build in the image, cite: "PD H.4 S11, D-245"}
+      - {when: A pinned build cannot meet the need, then: A store change goes to the operator, cite: PD H.4 S11}
+    fail_class: ruled-fallback
+    fail_cite: PD H.4 S11
+    fallback: Pin an own SQLite build in the image. A store change goes to the operator (PD H.4 S11).
+    changes: The image carries a pinned SQLite build. Test the pinned build with the same cases before the LLD.
+    sources: [PD H.4, SP1 2.2, SP6 2.2]
+    notes: S11 is scoped to the server image [D-253 C7]. SP6 2.2 also asks for the SQLite of the bundled Python; that is the CLI's own dependency, checked apart in S10 case CLI-SQLITE. Pinning SQLite in the image cannot repair a host CLI.
+    rig: R3
+    also_rigs: [R5]
+    needs: {machine: [this Mac, a Linux VM, the Windows machine], accounts: [], paid_calls: "no"}
+    depends_on: [S15]
+
+  - id: S18
+    title: Keycloak step-up, per factor
+    question: Can Keycloak prove a fresh sign-in by the second factor only, for each factor?
+    pass: With a passkey, one new passkey confirmation proves it. With a password, the TOTP code does. The sign-in token profile carries auth_time. Fresh approvals, mobile passkeys and iOS notices each get their own result [D-253].
+    preconditions: R2 realm with a passkey and a TOTP app; for the cases P-04 and P-06, the phones that the operator confirms (D-253 D8).
+    gates: none in H.4; before the LLD (D-245 L1)
+    milestones: [M1]
+    milestone_basis: derived from H.2 (the Gate C restore is an AP-OPS approval, which needs a fresh sign-in, D-245 X2)
+    pilot: must pass, or its proved fallback holds - a full sign-in again for that factor (D-245 K7). Without a proved fresh sign-in, the operations that need it stay blocked (D-253 F5).
+    results:
+      pass: A fresh sign-in is a step-up by the second factor (D-245 K7).
+      fail:
+        text: If a fresh sign-in cannot be proved, the operations that need it are blocked and the mechanism returns to the operator. Ordinary sign-in stays. Token issue time never stands in for the sign-in time (D-253 F5).
+        basis: ruled
+        cite: D-253 F5
+        effects:
+          server: {fresh_approval: blocked}
+      unproved: {as: fail, basis: default}
+    branches:
+      - {when: Step-up fails for a factor, then: A full sign-in again, cite: "PD H.4 S18, D-245 K7"}
+      - {when: A fresh sign-in cannot be proved (no auth_time), then: "The operations that need it are blocked, and the mechanism returns to the operator. Ordinary sign-in stays", cite: D-253 F5}
+    fail_class: returns-to-operator
+    fail_cite: D-253 F5
+    fallback: A full sign-in again (PD H.4 S18, D-245 K7). If a fresh sign-in cannot be proved, the operations that need it are blocked and the mechanism returns to the operator (D-253 F5).
+    cases:
+      - id: P-04
+        was: P-04
+        title: Passkeys on phone browsers under a local CA
+        pass: The operator enrols and uses a passkey from iOS Safari and from Android Chrome when the certificate comes from a local CA. Each phone gets its own result.
+        applies: the pilot claims passkey sign-in from a phone, and the operator confirms that phone (D-253 D8)
+        fail:
+          text: No ruled fallback. A failed mobile passkey case does not disable remote access in general. Password and TOTP stay as Keycloak factors (D-245 K8), but no ruling makes them the phone fallback.
+          basis: reading
+          cite: facts A hands-on, facts D
+          effects:
+            server: {mobile_passkey: returns-to-operator}
+        sources: [facts A, facts D, facts hands-on, D-245 K7, D-245 K8, D-248 C9]
+      - id: P-06
+        was: P-06
+        title: iOS notices through ntfy.sh with no account
+        pass: The limits that ntfy.sh applies with no account to the upstream for instant iOS delivery are recorded.
+        bar_open: What counts as delivery. Measuring upstream limits cannot prove delivery to a locked phone.
+        applies: the pilot claims iOS phone notices, and the operator confirms an iOS phone (D-253 D8)
+        fail:
+          text: No ruled fallback.
+          basis: reading
+          cite: facts C hands-on
+          effects:
+            server: {phone_notices: returns-to-operator}
+        sources: [facts C, facts hands-on, SP4 2.2]
+        notes: The G.4 phone delivery test before M4 (D-162, SP4 2.2) is a test, not a spike. The free path needs no phone (D-245 S12).
+    sources: [PD H.4, SP1 2.2, SP1 8 G29, D-245 K7, D-248 G29, D-253 F5, facts A]
+    rig: R2
+    needs: {machine: [this Mac, the phones the operator confirms], accounts: [], paid_calls: "no"}
+    depends_on: []
+
+  - id: S19
+    title: Feedback server through ngrok
+    question: Does the feedback server work when reached through ngrok's free plan? What does ngrok do at its quota?
+    pass: Every provider case and every host-load case below passes. A provider case counts only on a host that passed the host-load cases [D-253 E6].
+    preconditions: SP7's own Compose project (R4) beside the R1 and R2 stand-ins; the ngrok agent container on its entry network; a local stand-in for the quota refusal (D-253 D2).
+    gates: none in H.4; before the LLD (D-249 H8)
+    milestones: [M5]
+    milestone_basis: derived from H.2 (SP7 is built in M5)
+    results:
+      pass: The operator's own feedback server runs on the operator's machine through ngrok (D-246 N6).
+      fail:
+        text: A reachable admin console is a release-blocking security failure - close the entry and test again. If quota or retry is unusable, reports stay queued, and the maintainers may choose another public HTTPS Docker host (D-246 hosting c). If the machine cannot carry the two Keycloak servers, the feedback stack moves to another host, never to a weaker identity setup (D-248 F8).
+        basis: ruled
+        cite: D-253 F6, D-248 F8
+        effects:
+          server: {feedback_server: blocked}
+      unproved: {as: fail, basis: default}
+    branches:
+      - {when: The machine cannot carry two Keycloak servers, then: "The feedback stack moves to another host. The provider cases run again on that host", cite: "D-248 F8, D-253 E6"}
+      - {when: ngrok reaches an admin console, then: "A release-blocking security failure. Close the entry and test again", cite: D-253 F6}
+      - {when: "The quota or the retry is unusable", then: "Reports stay queued. The maintainers may choose another public HTTPS Docker host", cite: "D-253 F6, D-246 N6 hosting"}
+    fail_class: ruled-fallback
+    fail_cite: D-253 F6, D-248 F8
+    fallback: The feedback stack moves to another host, never to a weaker identity setup (PD H.4 S19, D-248 F8). A reachable admin console blocks the release until the entry is closed and the test passes again; quota trouble keeps reports queued (D-253 F6). The quota guard is always on and is not a fallback.
+    cases:
+      - id: PROVIDER-1
+        title: Provider - real use against the 80% limits
+        pass: Measured real use stays under both 80% limits of the metered quota - requests (16,000, SP7 U15) and outbound bytes.
+        bar_open: The byte limit (800 MB out of 1 GB is the writer's arithmetic) and the load that counts as real use.
+        fail:
+          text: The quota guard refuses new reports near either limit and reports stay queued. The maintainers may choose another public HTTPS Docker host.
+          basis: ruled
+          cite: D-253 F6, D-250 U15
+        fallback: Reports stay queued; the maintainers may choose another host (D-253 F6).
+        sources: [SP7 8 U15, D-250 U15, D-253 D2]
+      - id: PROVIDER-2
+        title: Provider - simulated quota refusal and retry
+        pass: Under a quota refusal simulated locally, each installation keeps its reports queued and delivers each report once after the refusal ends.
+        fail:
+          text: Reports stay queued. The maintainers may choose another public HTTPS Docker host.
+          basis: ruled
+          cite: D-253 F6
+        fallback: Reports stay queued; the maintainers may choose another host (D-253 F6). Real exhaustion and reset stay unproved, and the quota guard stays on (D-253 D2).
+        sources: [SP7 2.2, D-248 F4, D-253 D2]
+      - id: PROVIDER-3
+        title: Provider - no admin console through ngrok
+        pass: A scan through ngrok reaches neither admin console, while public sign-ins and a backup run.
+        fail:
+          text: A release-blocking security failure. Close the entry and test both consoles again.
+          basis: ruled
+          cite: D-253 F6
+          effects:
+            server: {feedback_server: blocked}
+        fallback: Close the entry and test again (D-253 F6).
+        sources: [SP7 6.1, D-248 F8, D-253 F6]
+      - id: P-07
+        was: P-07
+        title: Provider - Tailscale Funnel from inside a Compose service
+        pass: Funnel works from inside a Compose service, and its real bandwidth cap is recorded.
+        bar_open: The bandwidth that counts as usable.
+        applies: Funnel is a claimed host exit (D-253 D8)
+        fail:
+          text: The host exit needs another public HTTPS name. The maintainers choose it.
+          basis: reading
+          cite: "SP7 1.1 hosting contract, D-246 N6 hosting"
+        sources: [facts E, SP7 1.1, D-246 N6]
+        notes: "Writer's placement: P-07 had no parent spike. Funnel is only a host-exit example of SP7 1.1 [D-253 E12]."
+      - id: P-01
+        was: P-01
+        title: Host load - second Keycloak and PostgreSQL on the one machine
+        pass: The memory and start time of a second Keycloak and PostgreSQL beside the installation's own stay under the bar.
+        bar_open: The memory and start-time bar that says when the machine "can carry" it. facts A gives about 1250 MB base for each Keycloak instance.
+        fail:
+          text: The feedback stack moves to another host, never to a weaker identity setup. The measured resource need is recorded.
+          basis: ruled
+          cite: D-248 F8
+        fallback: The feedback stack moves to another host (D-248 F8).
+        sources: [SP7 2.2, SP7 8 U25, D-248 F8, D-249 H13, facts A, facts hands-on]
+        notes: P-01 gives the baseline measurements to the load test (D-253 C9).
+      - id: LOAD-1
+        title: Host load - two Keycloak servers under load
+        pass: Public sign-ins and a backup run while a local hook and an approval run, and the hook and the approval keep working.
+        bar_open: The latency or error bar for the installation's hook and approval under load.
+        fail:
+          text: The feedback stack moves to another host, never to a weaker identity setup. A reporter's installation still needs only its own machine.
+          basis: ruled
+          cite: D-248 F8, D-249 H13
+        fallback: The feedback stack moves to another host (D-248 F8). The provider cases run again on that host (D-253 E6).
+        sources: [SP7 2.2, D-248 F8, D-249 H13]
+        notes: SP7 owns it with SP6 (D-249 H13). It runs against stand-ins; its real-interface part stays open until M5 and reopens the LLD if it fails (D-253 D7).
+    sources: [PD H.4, SP7 2.2, SP7 7, SP7 8 U15, SP7 8 U25, D-246 N6, D-248 F4, D-248 F8, D-249 H8, D-249 H13, D-250 U15, D-253 D2, D-253 F6, facts E]
+    notes: H.4 puts the two-Keycloak load test (D-249 H13) inside S19 (D-253 C9). D-248 F8 governs where the maintainers host the feedback server; a reporter needs only its own machine. Under D-253 D2 the run never uses up the operator's ngrok quota.
+    rig: R4
+    needs: {machine: [this Mac], accounts: ["the operator's ngrok free account (real use only)", "the operator's tailnet (only for P-07)"], paid_calls: "no"}
+    depends_on: []
+
+  - id: S3
+    title: OpenCode fail-closed blocking
+    question: Does a plugin crash or timeout block the action? S3 also lists OpenCode's real load paths, including files that a plugin imports and symbolic links.
+    pass: A deny holds on crash, timeout and bad output, on the pinned version.
+    bar_open: What "bad output" is.
+    preconditions: R1 with a pinned OpenCode, a local model and the connector plugin stub; the user-scope half under the throwaway account of D-253 D5.
+    gates: M3 (PD H.4)
+    milestones: [M3]
+    milestone_basis: H.4
+    pilot: must pass on the pilot's OpenCode version (it joins the floor table).
+    results:
+      pass: The OpenCode version joins the floor table. The OpenCode protected-file list follows the load paths found.
+      fail:
+        text: The version is left out of the floor table, and its sessions are quarantined on the server. If no version passes, OpenCode cannot pass M3.
+        basis: ruled
+        cite: PD H.4 S3, D-252 P6, D-252 L1
+        effects:
+          oc: {tracked_writes: quarantine, claims: quarantine, chat_approval: quarantine, unattended_loop: quarantine}
+      unproved: {as: fail, basis: ruling, cite: "D-252 L1: a version not in the floor table quarantines its sessions"}
+    branches:
+      - {when: A deny does not hold on a version, then: The version leaves the floor table and its sessions are quarantined, cite: "D-252 P6, D-252 L1, D-252 P8"}
+      - {when: The connector cannot block a change to a protected file, then: The drift hash catches it at session start and before a commit. Tracked work stops until the operator approves, cite: D-250 B4-3}
+    fail_class: ruled-fallback
+    fail_cite: D-252 P6, D-252 L1, D-250 B4-3
+    fallback: A failing OpenCode version leaves the floor table and its sessions are quarantined (PD H.4 S3, D-252). The drift hash stops tracked work on a protected-file change (D-250 B4-3).
+    sources: [PD H.4, SP3 2.2, SP3 8 U24, SP6 2.2, grid C-05, grid C-32, grid C-33, grid C-34, grid C-35, grid C-36, grid C-41, grid C-57, D-250 B4-3, D-252 L1, host-facts]
+    notes: The host-facts hands-on item HT-OC-1 (hook timeout, and what happens when execute.before, context or evaluate throws) is part of S3 (grid C-32).
+    rig: R1
+    needs: {machine: [this Mac], accounts: [], paid_calls: "no, a local model can drive OpenCode"}
+    depends_on: []
+
+  - id: S24
+    title: Claude Code onFailure block per host version
+    question: Does onFailure "block" on every enforcement hook hold for denial, timeout, crash and a missing registration, on each supported Claude Code version?
+    pass: Each case blocks on each tested version. Each version gets its own result.
+    bar_open: The list of Claude Code versions to test. The floor table is an output of S24.
+    preconditions: R1 with the pinned Claude Code versions; enforcement hooks registered with onFailure block; the Claude Code budget of D-253 D3 set.
+    gates: Before the LLD (PD H.4, D-245 L1)
+    milestones: [M3]
+    milestone_basis: derived from H.2 (connectors)
+    pilot: must pass on the pilot's Claude Code version (it joins the floor table).
+    results:
+      pass: Each passing version joins the published floor table.
+      fail:
+        text: A version that fails is left out of the floor table and its sessions are quarantined. If no version passes, Claude Code cannot pass M3.
+        basis: ruled
+        cite: D-252 X3, D-252 L1
+        effects:
+          cc: {tracked_writes: quarantine, claims: quarantine, chat_approval: quarantine, unattended_loop: quarantine}
+      unproved: {as: fail, basis: ruling, cite: "D-252 X3: fail-closed when configured and proved"}
+    fail_class: ruled-fallback
+    fail_cite: D-252 X3, D-252 L1
+    fallback: A version that fails is left out of the published floor table, so it is not supported (PD H.4 S24, D-252 X3).
+    sources: [PD H.4, SP3 2.2, grid C-32, batch5 X3, D-252 X3]
+    rig: R1
+    needs: {machine: [this Mac], accounts: [Claude Code sign-in], paid_calls: "yes, the hooks fire on model tool calls"}
+    depends_on: []
+
+  - id: S23
+    title: Hooks on MCP tool calls
+    question: Do the host hooks fire on MCP tool calls, on Claude Code and on OpenCode?
+    pass: Hooks see MCP tool calls on both hosts, as a second wall and to record outcomes. Each host gets its own result.
+    preconditions: The stub MCP server of R6; the R1 hosts at pinned versions; the Claude Code budget of D-253 D3 set.
+    gates: Before the LLD (PD H.4, D-245 L1)
+    milestones: [M3]
+    milestone_basis: derived from H.2 (connectors)
+    pilot: must pass on the pilot's host, or its fallback holds - the server stays the wall for MCP writes, and S26 shows that no hidden MCP path can write.
+    results:
+      pass: Hooks are the second wall for MCP writes (D-252 P5).
+      fail:
+        text: The server stays the wall for product MCP writes. A host path that hides MCP calls from hooks follows the unseen-path rule. If such a path can write files and cannot be turned off, the session is read-only for tracked work.
+        basis: ruled
+        cite: PD H.4 S23, D-252 P5, D-252 P13
+        conditional: a hidden MCP path can write files and cannot be turned off (S26 tests it) [D-253]
+        effects:
+          cc: {tracked_writes: read-only}
+          oc: {tracked_writes: read-only}
+      unproved: {as: fail, basis: ruling, cite: "D-252 P13: only a path that provably cannot write may stay"}
+    fail_class: ruled-fallback
+    fail_cite: D-252 P5, D-252 P13
+    fallback: The server stays the wall for MCP writes. A hidden path follows the unseen-path rule of PD C.2.9 (PD H.4 S23, D-252 P13).
+    branches:
+      - {when: Hooks do not see MCP calls on a host, then: The server stays the only wall for product MCP writes, cite: D-252 P5}
+      - {when: A hidden MCP path can write files and cannot be turned off, then: The session is read-only for tracked work, cite: "PD H.4 S23, D-252 P13"}
+    changes: No second wall for MCP writes on that host. Add each MCP path that hooks cannot see to the S26 cases.
+    sources: [PD H.4, SP1 2.2, SP3 2.2, apply-gaps-5 carried, D-252 P5]
+    notes: apply-gaps-5 carries "how the high-water epoch reaches each MCP write on each host" to S17 and S23.
+    rig: R1
+    needs: {machine: [this Mac], accounts: [Claude Code sign-in], paid_calls: "yes, the model must call an MCP tool"}
+    depends_on: [S8]
+
+  - id: S26
+    title: Host paths that hooks cannot see
+    question: Do OpenCode Code Mode, host subagents and compound shell commands hide tool calls from hooks? Can the connector turn such a feature off?
+    pass: Per path and host, hooks see its tool calls, or the connector can turn the feature off and checks at each session start that it stays off (D-252 P13). The paths include each MCP path that S23 found hidden.
+    preconditions: S23 has a result, so that its hidden MCP paths join these cases (D-253 E1); the R1 hosts at pinned versions; the Claude Code budget of D-253 D3 set.
+    gates: Before the LLD (PD H.4, D-245 L1)
+    milestones: [M3]
+    milestone_basis: derived from H.2 (connectors)
+    pilot: must pass for every write-capable path on the pilot's host version.
+    results:
+      pass: Every unseen path is seen, or can be turned off and checked at each session start.
+      fail:
+        text: A path that hooks cannot see, that can write files or git refs, and that cannot be turned off makes the session read-only for tracked work. A compound shell command that the classifier cannot read is refused.
+        basis: ruled
+        cite: PD H.4 S26, D-252 P13
+        effects:
+          cc: {tracked_writes: read-only, claims: read-only, unattended_loop: read-only}
+          oc: {tracked_writes: read-only, claims: read-only, unattended_loop: read-only}
+      unproved: {as: fail, basis: ruling, cite: "D-252 P13: only a path that provably cannot write may stay"}
+    fail_class: ruled-fallback
+    fail_cite: D-252 P13
+    fallback: The connector turns the feature off where it can and checks it at each session start. Else a write-capable unseen path makes the session read-only for tracked work (PD H.4 S26, D-252 P13).
+    cases:
+      - id: P-08
+        was: P-08
+        title: OpenCode tool list changes, tool-name length and output size
+        pass: Whether OpenCode acts on list_changed, and the tool-name length and output size it accepts, are recorded. No bar - the LLD uses the values.
+        fail:
+          text: The LLD designs around it (batch5 Part C sends G-16 tool names to the LLD).
+          basis: reading
+          cite: batch5 Part C
+        sources: [host-facts, grid C-53, grid C-80]
+        notes: Host test HT-OC-2 in grid.yaml. Its other half (hooks in subagent sessions) is the S26 path test.
+    sources: [PD H.4, SP3 2.2, grid C-49, grid C-53, batch5 P13, D-252 P13, host-facts]
+    notes: The host-facts hands-on item "whether hooks fire in OpenCode subagent sessions" (HT-OC-2, grid C-53) is part of S26.
+    rig: R1
+    needs: {machine: [this Mac], accounts: [Claude Code sign-in], paid_calls: "yes, subagents and Code Mode need model turns"}
+    depends_on: [S23]
+
+  - id: S25
+    title: Brief output form and install-scope precedence
+    question: What does the model see at session start and at resume with JSON additionalContext and with plain output? Which install scope wins when competing scopes are present?
+    pass: On each host version, at least one output form (JSON additionalContext or plain output) reaches the model at start and at resume, shown by evidence that the model received the expected brief, with competing install scopes present. The user-scope refusal holds whichever scope wins (D-252 X6) [D-253 F1].
+    preconditions: The throwaway macOS user account of D-253 D5, its real config paths checked; the R1 hosts at pinned versions; the Claude Code budget of D-253 D3 set.
+    gates: Before the LLD (PD H.4, D-245 L1)
+    milestones: [M3]
+    milestone_basis: derived from H.2 (connectors)
+    pilot: must pass on the pilot's host version.
+    results:
+      pass: The test decides the output form. The user-scope refusal holds whichever scope wins (D-252 X6).
+      fail:
+        text: If no brief form reaches the model at start and at resume on a host version, tracked work is held there and the host scope returns to the operator.
+        basis: ruled
+        cite: D-253 F1
+        effects:
+          cc: {tracked_writes: read-only, claims: read-only, brief: returns-to-operator}
+          oc: {tracked_writes: read-only, claims: read-only, brief: returns-to-operator}
+      unproved: {as: fail, basis: default}
+    fail_class: returns-to-operator
+    fail_cite: D-253 F1
+    fallback: Tracked work is held on that host version, and the host scope returns to the operator (D-253 F1).
+    cases:
+      - id: P-09
+        was: P-09
+        title: Claude Code tool descriptions on a resumed session
+        pass: Which tool descriptions a resumed Claude Code session uses, when its MCP servers come back with changed tools, is recorded. No bar - the LLD uses the result.
+        fail:
+          text: The LLD designs around it (batch5 Part C sends G-05 to the LLD).
+          basis: reading
+          cite: batch5 Part C
+        sources: [host-facts, grid C-80]
+        notes: Host test HT-CC-2 in grid.yaml.
+      - id: P-10
+        was: P-10
+        title: Claude Code resume and CLAUDE.md
+        pass: Whether /resume re-reads CLAUDE.md is recorded. No bar - the LLD uses the result.
+        fail:
+          text: The LLD designs around it (batch5 Part C sends G-05 re-orientation on resume to the LLD).
+          basis: reading
+          cite: batch5 Part C
+        sources: [host-facts, grid C-23]
+        notes: Host test HT-CC-3 in grid.yaml.
+    sources: [PD H.4, SP3 2.2, batch5 X6, D-252 X6, D-253 F1]
+    rig: R1
+    needs: {machine: [this Mac, throwaway user account], accounts: [Claude Code sign-in], paid_calls: "yes, the model must report what it sees"}
+    depends_on: []
+
+  - id: S6
+    title: Windows worktrees and line endings
+    question: Do worktrees, long paths, hooks and LF exports work on Windows?
+    pass: Probe in M0 - worktree, path, hook and export checks on a Windows machine. Integrated in M3 - a full claim-to-Closed run with zero diff on export round trips.
+    bar_open: The path length and the hook list of the M0 checks.
+    preconditions: The reviewed, hash-pinned R5 script (D-253 D1); a Windows test repo with a long path.
+    gates: M0, M3 (PD H.4)
+    milestones: [M3, v1]
+    milestone_basis: H.4 (M3); derived from H.2 and H.7 (one Windows consumer)
+    results:
+      pass: The Windows consumer repo can move (PD H.3.3).
+      fail:
+        text: Path and line-ending failures use the existing fallback. A worktree or hook failure blocks Windows tracked work until it is fixed or the operator changes the Windows scope.
+        basis: ruled
+        cite: D-253 F2
+        effects:
+          cc: {windows_consumer: blocked}
+          oc: {windows_consumer: blocked}
+      unproved: {as: fail, basis: default}
+    branches:
+      - {when: Paths or line endings fail, then: "Connector-side path and line-ending rules, and a Windows runner for tests", cite: "PD H.4 S6, SP6 2.2"}
+      - {when: Worktrees or hooks fail, then: "Windows tracked work is blocked until fixed, or until the operator changes the Windows scope. A Windows test runner cannot repair consumer hooks", cite: D-253 F2}
+    fail_class: ruled-fallback
+    fail_cite: PD H.4 S6, D-253 F2
+    fallback: Connector-side path and line-ending rules. A Windows runner for tests (PD H.4 S6). A worktree or hook failure blocks Windows tracked work until fixed or until the operator changes the Windows scope (D-253 F2).
+    sources: [PD H.4, PD H.3.3, SP1 2.2, SP3 2.2, SP5 2.2, SP6 2.2, grid C-13, D-253 F2]
+    notes: Only the M0 probe can run now. The M3 run needs the product and stays open until M3; if it fails, it reopens the LLD (D-253 D7).
+    rig: R5
+    needs: {machine: [the Windows machine], accounts: [Claude Code sign-in], paid_calls: "yes, for the Claude Code hook check only"}
+    depends_on: []
+
+  - id: S1
+    title: ADK pause and resume for approvals
+    question: Can a conversation wait for an approval for days and resume after a restart?
+    pass: Wait over a restart. Resume on the answer event. No duplicate side effects.
+    bar_open: The wait length ("for days" is only in the question) and the restart count.
+    preconditions: R6 container with the pinned ADK and a stub model.
+    gates: M2 (PD H.4)
+    milestones: [M2]
+    milestone_basis: H.4
+    results:
+      pass: SP2 uses the ADK pause for approval waits.
+      fail:
+        text: Approval records stay independent. The conversation rebuilds from the journal.
+        basis: ruled
+        cite: PD H.4 S1, call K3
+        effects: {}
+      unproved: {as: fail, basis: default}
+    fail_class: ruled-fallback
+    fail_cite: PD H.4 S1 (call K3)
+    fallback: Approval records stay independent. The conversation rebuilds from the journal (PD H.4 S1).
+    changes: SP2 builds the rebuild from the journal.
+    sources: [PD H.4, SP1 2.2, SP2 2.2, SP4 2.2]
+    rig: R6
+    needs: {machine: [this Mac], accounts: [], paid_calls: "no, a stub model drives the agent (writer's reading)"}
+    depends_on: []
+
+  - id: S2
+    title: ADK SQLite session store
+    question: Does it hold under real use?
+    pass: Parallel sub-agents, a crash during an approval pause, resume after restart, one store per project file. Backups do not copy sessions; after a restore, each agent resumes from its last handoff and the journal (C126).
+    bar_open: The numbers for "real use" - how many parallel sub-agents and which crash points.
+    preconditions: S1 has a result; R6 container with the pinned ADK and a stub model.
+    gates: M2 (PD H.4)
+    milestones: [M2]
+    milestone_basis: H.4
+    results:
+      pass: SP2 uses the ADK session store.
+      fail:
+        text: An own store on the D-25 schema.
+        basis: ruled
+        cite: PD H.4 S2, D-35
+        effects: {}
+      unproved: {as: fail, basis: default}
+    fail_class: ruled-fallback
+    fail_cite: D-35
+    fallback: An own store on the D-25 schema (PD H.4 S2, D-35).
+    changes: SP2 builds its own session store.
+    sources: [PD H.4, SP1 2.2, SP2 2.2, SP4 2.2]
+    rig: R6
+    needs: {machine: [this Mac], accounts: [], paid_calls: "no, a stub model (writer's reading)"}
+    depends_on: [S1]
+
+  - id: S8
+    title: MCP dual revision
+    question: Does the Python MCP SDK serve both revisions from one endpoint?
+    pass: Both forms pass the same tool contract tests.
+    preconditions: R6 container with the pinned MCP SDK and the tool contract tests. The stub MCP server that R1 uses comes from here.
+    gates: M1 (PD H.4)
+    milestones: [M1]
+    milestone_basis: H.4
+    results:
+      pass: One endpoint serves both revisions.
+      fail:
+        text: A thin revision adapter in front of the SDK.
+        basis: ruled
+        cite: "PD H.4 S8 (call, accepted at Gate A, D-227)"
+        effects: {}
+      unproved: {as: fail, basis: default}
+    fail_class: ruled-fallback
+    fail_cite: PD H.4 S8, D-227
+    fallback: A thin revision adapter in front of the SDK (PD H.4 S8).
+    changes: SP1 builds and tests the adapter.
+    sources: [PD H.4, SP1 2.2, SP3 2.2]
+    rig: R6
+    needs: {machine: [this Mac], accounts: [], paid_calls: "no"}
+    depends_on: []
+
+  - id: S14
+    title: MCP session headers
+    question: Can the connector supply the session id and the connector version as MCP headers, through a host header mechanism? The session id also fences writes when several sessions run on one machine.
+    pass: On each host, the server binds each MCP call to its host session and connector version - by the headers, or on OpenCode by the session id in MCP `_meta` only if the `_meta` case passes (D-253 Q2).
+    preconditions: S22 and S25 have results, because the brief-supplied id needs the brief before the first tool call (D-253 E5); the stub MCP server of R6; the Claude Code budget of D-253 D3 set.
+    gates: M0 (PD H.4)
+    milestones: [M3]
+    milestone_basis: derived from H.2 (connectors)
+    pilot: must pass on the pilot's host, or its proved fallback holds - the brief-supplied session id, which rests on S25 (and S22 on OpenCode).
+    results:
+      pass: The headers bind calls to sessions and versions (D-240 SP3 U4 b).
+      fail:
+        text: Claim tools take a session id that the brief supplies. The server refuses an id that matches no open session of that token. A write with no trustworthy binding is refused (D-253 Q2).
+        basis: ruled
+        cite: D-240 (SP3 U4 c), D-252 X8, D-253 Q2
+        conditional: no trustworthy session binding exists on that host - no header, no proved `_meta`, and no brief-supplied id [D-253]
+        effects:
+          cc: {tracked_writes: read-only}
+          oc: {tracked_writes: read-only}
+      unproved: {as: fail, basis: default}
+    branches:
+      - {when: The headers fail on a host, then: Claim tools take a brief-supplied session id, cite: "D-240 (SP3 U4 c), D-253 Q2"}
+      - {when: No trustworthy session id exists, then: Tracked writes are refused, cite: "PD H.4 S14, D-252 X8"}
+    fail_class: ruled-fallback
+    fail_cite: D-240 (SP3 U4 c)
+    fallback: Claim tools take a session id that the brief supplies; where no trustworthy session id exists, tracked writes are refused (PD H.4 S14).
+    changes: Claim tools carry a brief-supplied session id on that host.
+    fallback_rests_on: {oc: [S22, S25], cc: [S25]}
+    cases:
+      - id: META
+        title: OpenCode session binding by MCP `_meta`
+        pass: Two OpenCode sessions that share one machine token stay apart by the session id in `_meta`, and the connector version is bound to each call.
+        fail:
+          text: The server never binds by `_meta`. OpenCode uses the brief-supplied session id, and a write with no trustworthy binding is refused.
+          basis: ruled
+          cite: D-253 Q2
+        fallback: The brief-supplied session id (D-241, D-253 Q2).
+        sources: [host-facts, D-253 Q2]
+        notes: host-facts says OpenCode sends the session id in `_meta` on each tool call, not as a header.
+    sources: [PD H.4, SP1 2.2, SP3 2.2, SP3 8 U4, grid C-20, batch5 X1, batch5 X8, D-240 SP3 U4, D-252 X8, D-253 Q2, host-facts]
+    notes: The host-facts hands-on item HT-CC-1 (the session id as an HTTP MCP header on Claude Code) is part of S14. facts B says OpenCode has only static headers. On OpenCode the brief-supplied id needs the brief before the first tool call, which is S22.
+    rig: R1
+    needs: {machine: [this Mac], accounts: [Claude Code sign-in], paid_calls: "yes, a few short sessions"}
+    depends_on: [S8, S22, S25]
+
+  - id: S27
+    title: Heartbeat helper per host session
+    question: Does a small helper process per host session send the heartbeat and run the drift timer, renewing only while it can prove that its session still owns the claim?
+    pass: Through idle dialogs, crashes, sleep, reboot and resume, on Windows and on OpenCode, the helper renews only while it can prove that its session owns the claim, and stops when ownership or liveness is unknown (D-252 P16).
+    preconditions: S22 has a result (the OpenCode start path); the stub claim service of R1; the reviewed R5 script for the Windows part; the Claude Code budget of D-253 D3 set.
+    gates: Before the LLD (PD H.4, D-245 L1)
+    milestones: [M3]
+    milestone_basis: derived from H.2 (connectors)
+    results:
+      pass: A helper per session keeps the lease alive in long dialogs.
+      fail:
+        text: No timer. The 30-minute lease runs out during a long idle time.
+        basis: ruled
+        cite: D-252 P16
+        effects: {}
+      unproved: {as: fail, basis: default}
+    fail_class: ruled-fallback
+    fail_cite: D-252 P16
+    fallback: No timer; the 30-minute lease runs out during a long idle time (PD H.4 S27, D-252 P16).
+    changes: Claims lapse after 30 idle minutes, and drift is checked only when a hook fires. This amends D-237 (U11), as D-252 P16 already rules.
+    sources: [PD H.4, SP3 2.2, SP3 8 U22, grid C-22, grid C-64, batch5 P16, D-252 P16]
+    rig: R1
+    also_rigs: [R5]
+    needs: {machine: [this Mac, the Windows machine], accounts: [Claude Code sign-in], paid_calls: "yes, long idle dialogs on Claude Code"}
+    depends_on: [S22]
+
+  - id: S28
+    title: Skills as slash commands on OpenCode
+    question: Can each product skill be started as a slash command on OpenCode?
+    pass: Native invocation of each product skill works on the pinned OpenCode version. Slash-command discovery is recorded apart (D-253 F7).
+    preconditions: R1 with a pinned OpenCode and a local model; the product skills as stubs.
+    gates: Before the LLD (PD H.4, D-245 L1)
+    milestones: []
+    milestone_basis: none (supports the LLD only, apply-gaps-5)
+    results:
+      pass: The LLD can start skills on OpenCode by native invocation.
+      fail:
+        text: The LLD owns it and picks another way to start skills on OpenCode. No operator gate.
+        basis: ruled
+        cite: D-253 F7, D-252 P3
+        effects: {}
+      unproved: {as: fail, basis: default}
+    fail_class: ruled-fallback
+    fail_cite: D-253 F7 (D-252 P3 left slash commands to the LLD)
+    fallback: The LLD designs the start path for skills on OpenCode; no operator gate (D-253 F7).
+    changes: The LLD designs the start path for skills on OpenCode.
+    sources: [PD H.4, SP3 2.2, grid comment, batch5 P3, batch5 Part C, apply-gaps-5 carried, D-253 F7]
+    rig: R1
+    needs: {machine: [this Mac], accounts: [], paid_calls: "no, a local model"}
+    depends_on: []
+
+  - id: S12
+    title: Daemonless image builder
+    question: Can a daemonless image builder build the product's own release images under the sandbox limits?
+    pass: The builder builds the images under the sandbox limits. The launcher then builds them as a trusted build.
+    preconditions: S9 has a result (the sandbox limits); a pinned daemonless builder on R3.
+    gates: none in H.4; before the LLD (D-245 L1)
+    milestones: [M6]
+    milestone_basis: derived from H.2 (release images)
+    results:
+      pass: Release images are a trusted build (PD C.2.8).
+      fail:
+        text: The pipeline builds the images, and the manifest marks the build "operator-attested".
+        basis: ruled
+        cite: D-240 Q11
+        effects: {}
+      unproved: {as: fail, basis: default}
+    fail_class: ruled-fallback
+    fail_cite: D-240 Q11
+    fallback: The pipeline builds the images, and the manifest marks the build "operator-attested" (PD H.4 S12, D-240 Q11).
+    changes: The product's own release images are operator-attested, not a trusted build.
+    sources: [PD H.4, SP6 8 U16, D-240 Q11]
+    notes: SP6 8 U16 cites S12 [D-253 C4].
+    rig: R3
+    needs: {machine: [this Mac, a Linux VM], accounts: [], paid_calls: "no"}
+    depends_on: [S9]
+
+  - id: S13
+    title: Runner VM role
+    question: Can each job of the runner VM role run in a disposable Linux VM with its own private Docker daemon? Where does the VM run?
+    pass: Each job runs in a disposable Linux VM with its own private Docker daemon. The job never gets the server's daemon or the sandbox's daemon. The spike decides where the VM runs - the home server first, else another runner machine. It reports to the operator.
+    preconditions: S9 has a result; a VM program or nested virtualization on R3.
+    gates: none in H.4; before the LLD (D-245 L1)
+    milestones: [M6]
+    milestone_basis: derived from H.2 (the product's own release)
+    results:
+      pass: The runner VM role runs where the spike decided. The placement goes to the operator as a report (D-241 R16).
+      fail:
+        text: For the product's own repo only, the combined trusted run is the set of layers that run in the sandbox with no Docker. Docker stages stay marked pipeline evidence, and the release notes say so.
+        basis: ruled
+        cite: D-241 R17
+        effects: {}
+      unproved: {as: fail, basis: default}
+    fail_class: ruled-fallback
+    fail_cite: D-241 R17
+    fallback: The combined trusted run is the sandbox layers with no Docker; Docker stages stay pipeline evidence (PD H.4 S13, D-241 R17). D-173 and D-176 stay.
+    changes: Docker stages of the product's own release are pipeline evidence, not trusted runs.
+    sources: [PD H.4, D-241 R16, D-241 R17]
+    notes: The runner VM placement report stays part of S13 (pass), not a separate probe (D-253 C9).
+    rig: R3
+    needs: {machine: [this Mac], accounts: [], paid_calls: "no"}
+    depends_on: [S9]
+
+  - id: S16
+    title: Forgejo pull-request flow
+    question: Does the pull-request flow work on Forgejo as on GitHub?
+    pass: Each listed step of the pull-request flow works on Forgejo as on GitHub.
+    bar_open: The steps (for example open, review, head sha, merge, merge commit sha, webhooks) and the bar for "as on GitHub".
+    preconditions: A Forgejo container on R3 at a pinned version.
+    gates: none in H.4; before the LLD (D-245 L1)
+    milestones: [v1]
+    milestone_basis: derived from D-245 N3 (both forges tested in v1)
+    milestone_note: A fail stops no milestone. v1 ships with GitHub only, and the second forge moves after v1 (D-245 N3).
+    results:
+      pass: Forgejo is the second forge in v1 (D-245 N3).
+      fail:
+        text: Forgejo is unavailable in v1, and GitHub stays the forge of the pilot and of v1. The second forge moves after v1.
+        basis: ruled
+        cite: D-245 N3
+        effects:
+          server: {second_forge: blocked}
+      unproved: {as: fail, basis: default}
+    fail_class: ruled-fallback
+    fail_cite: D-245 N3
+    fallback: v1 ships with GitHub only; the second forge moves after v1 (PD H.4 S16, D-245 N3).
+    changes: No second forge in v1.
+    sources: [PD H.4, SP1 2.2, SP1 8 N3, D-245 N3, facts E]
+    notes: SP1 2.2 names this spike "Forgejo pull-request flow" with no id. facts E hands-on items "webhook payloads against GitHub's" and "the memory use of each forge on SQLite" belong here. "A non-maintainer setting labels" is moot since D-246.
+    rig: R3
+    needs: {machine: [this Mac], accounts: [], paid_calls: "no"}
+    depends_on: []
+
+  - id: S21
+    title: Feedback server registration by device grant
+    question: Does the feedback server create one client per installation by the device grant?
+    pass: The feedback server creates one client per installation by the device grant.
+    preconditions: SP7's own Keycloak and PostgreSQL in R4.
+    gates: none in H.4; before the LLD (D-245 L1)
+    milestones: [M5]
+    milestone_basis: derived from H.2 (SP7 is built in M5)
+    results:
+      pass: Self-registration by device grant with a daily cap (D-250 U4).
+      fail:
+        text: Maintainers issue single-use invitation codes in the triage UI. Never a shared client.
+        basis: ruled
+        cite: D-250 U4
+        effects: {}
+      unproved: {as: fail, basis: default}
+    fail_class: ruled-fallback
+    fail_cite: D-250 U4
+    fallback: Single-use invitation codes from the triage UI; never a shared client (PD H.4 S21, D-250 U4).
+    changes: Each registration needs a maintainer step.
+    sources: [PD H.4, SP1 1.1, SP4 1.1, SP7 2.2, SP7 8 U4, D-250 U4]
+    notes: SP7 2.2 names it S21 [D-253 C3].
+    rig: R4
+    needs: {machine: [this Mac], accounts: [], paid_calls: "no"}
+    depends_on: []
+
+  - id: S10
+    title: Bundled Python for brew and choco
+    question: Can both packages carry a Python runtime of a fixed version for the CLI?
+    pass: Install and start on a clean macOS and Windows machine.
+    preconditions: Clean macOS and Windows accounts or VMs (R7); the Windows half by the operator's reviewed script (D-253 D1).
+    gates: M6 (PD H.4)
+    milestones: [M6]
+    milestone_basis: H.4
+    results:
+      pass: The CLI ships with its bundled Python (D-245 S3).
+      fail:
+        text: The CLI installs with a host-native Python through the package manager, proved on clean macOS and Windows machines.
+        basis: ruled
+        cite: D-248 G26
+        effects: {}
+      unproved: {as: fail, basis: default}
+    fail_class: ruled-fallback
+    fail_cite: D-248 G26
+    fallback: The CLI installs with a host-native Python through the package manager (PD H.4 S10, D-248 G26).
+    changes: The CLI depends on a host-native Python.
+    cases:
+      - id: CLI-SQLITE
+        title: The CLI's own SQLite dependency
+        pass: The CLI's own dependency is identified. If the CLI uses SQLite, the S11 cases pass on the Python that each package carries.
+        fail:
+          text: No ruling says what follows if the CLI uses SQLite and its SQLite fails. Pinning SQLite in the image cannot repair a host CLI.
+          basis: reading
+          cite: D-253 C7
+        sources: [SP6 2.2, D-253 C7]
+        notes: "Writer's placement: D-253 C7 says the CLI's dependency is checked apart from S11. S10 is the CLI packaging spike."
+    sources: [PD H.4, SP1 2.2, SP3 2.2, SP4 2.2, SP6 2.2, D-245 S3, D-248 G26]
+    rig: R7
+    needs: {machine: [a clean macOS account or VM, a clean Windows VM or account], accounts: [], paid_calls: "no"}
+    depends_on: []
