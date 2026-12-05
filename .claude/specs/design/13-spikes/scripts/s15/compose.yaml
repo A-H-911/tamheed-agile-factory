@@ -1,0 +1,71 @@
+# S15 stand-in stack (D-253). It has the shape of the product stack, not its code:
+# a server with its own PostgreSQL, Keycloak with its own PostgreSQL, named volumes, a bind mount,
+# a health check on each service, ports published on loopback only. Secrets come from the env file
+# that run-cell.sh generates in the throwaway work folder; none are written here.
+name: taf-s15
+
+services:
+  db:
+    image: postgres:17.12
+    environment:
+      POSTGRES_DB: app
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: ${APP_DB_PASSWORD:?}
+    volumes: [app-db:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d app"]
+      interval: 3s
+      retries: 40
+
+  server:
+    build:
+      context: .
+      dockerfile_inline: |
+        FROM python:3.13.18-slim
+        RUN pip install --no-cache-dir "psycopg[binary]==3.3.9"
+        COPY server.py /server.py
+        CMD ["python", "/server.py"]
+    environment:
+      DB_DSN: host=db dbname=app user=app password=${APP_DB_PASSWORD:?}
+    volumes: ["${S15_BIND:?}:/data/out"]
+    ports: ["127.0.0.1:18080:8080"]
+    depends_on: {db: {condition: service_healthy}}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health')"]
+      interval: 3s
+      retries: 40
+
+  kc-db:
+    image: postgres:17.12
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD: ${KC_DB_PASSWORD:?}
+    volumes: [kc-db:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U keycloak -d keycloak"]
+      interval: 3s
+      retries: 40
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    command: ["start-dev"]
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://kc-db:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KC_DB_PASSWORD:?}
+      KC_HEALTH_ENABLED: "true"
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_ADMIN_PASSWORD:?}
+    ports: ["127.0.0.1:18081:8080", "127.0.0.1:18082:9000"]
+    depends_on: {kc-db: {condition: service_healthy}}
+    healthcheck:
+      # the image has no curl: ask the management port over bash /dev/tcp
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && head -1 <&3 | grep -q ' 200'"]
+      interval: 5s
+      retries: 120
+
+volumes:
+  app-db:
+  kc-db:

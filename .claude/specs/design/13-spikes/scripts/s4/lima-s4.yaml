@@ -1,0 +1,21 @@
+# R8 for S4 (D-253 E2): a throwaway Linux VM with both hosts. Create it with lima-s4.sh.
+# No host folder is mounted, so nothing of this Mac's home is visible in the VM.
+base: template:ubuntu-24.04
+cpus: 2
+memory: 4GiB
+disk: 20GiB
+mounts: []
+containerd:
+  system: false
+  user: false
+provision:
+  - mode: system
+    script: |
+      #!/bin/bash
+      set -eux
+      export DEBIAN_FRONTEND=noninteractive
+      apt-get update -q
+      # python3 for the hook and stub; gnome-keyring, libsecret-tools and dbus for the OS credential store;
+      # tmux so the operator can run two panes in one ssh session.
+      apt-get install -y -q python3 curl ca-certificates git unzip tmux \
+        gnome-keyring libsecret-tools dbus-user-session dbus-x11

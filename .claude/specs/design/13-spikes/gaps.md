@@ -54,12 +54,8 @@ The rulings give no binary bar for these. The operator fixes each bar before its
 
 | Item | What to fix |
 |---|---|
-| S1 | The wait length and the restart count |
-| S2 | The number of parallel sub-agents and the crash points |
 | S3 | What "bad output" is |
-| S4 | The repeat count and the version span of "stable" |
 | S6 | The path length and the hook list of the M0 checks |
-| S7 | The list of "our task types" |
 | S16 | The steps of the pull-request flow and the bar for "as on GitHub" |
 | S22 | The number of new sessions and of sessions started in parallel |
 | S24 | The list of Claude Code versions to test |
@@ -120,3 +116,5 @@ Not applied (no ruling and no mechanical fix carries them):
 - S18: test auth_time after a full sign-in too (Codex).
 - S22: exercise resumed sessions with an immediate tool call (Codex). The pass names new and parallel sessions only.
 - Record the versions that each case exercises, not only the rig versions (Codex, evidence).
+
+Fixed and run on 2026-12-05 (removed from the table above): the pass bars of S1, S2, S4, S7, S8, S15 and S22; see their `pass` fields in `spikes.yaml` and `results/`.

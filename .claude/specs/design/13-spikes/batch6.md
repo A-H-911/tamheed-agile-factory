@@ -83,3 +83,29 @@ Operator answers, 2026-12-05:
 Inputs given later on 2026-12-05: D3 budget: the operator's Claude Code subscription with its normal limits, with a ceiling per spike counted in sessions, no extra spend. D8 devices: a VM program on this Mac, the Windows machine (operator-run script), an iPhone and/or Android phone, and the operator's tailnet all exist.
 
 Every row is ruled. Recorded as D-253 in `decisions-log.md`.
+
+## Follow-up row (side agent's note, after the ruling)
+
+### P19. Host self-updates against the quarantine of untested versions (D-252 L1, P6)
+
+L1 quarantines every session on a host version that is not in the floor table. P6 pins the connector's own version, but no ruling covers the hosts' own self-updates. Claude Code updates itself often; OpenCode can too. Only OpenCode 2.4.3 is tested so far (S22).
+
+- (a) [mine] The connector's setup turns off each host's self-update where the host allows it (a setting with a UI, on by default during the pilot), and the health screen shows the pinned host versions. A host update becomes an operator action: the contract tests run on the new version, and only a version that passes is added to the floor table (the existing upgrade approval of P6). If a host cannot turn off self-update, the brief warns before the update lands.
+- (b) Keep self-updates on. After each update, a quick retest of the new version runs (the contract tests); until it passes, that host's sessions are quarantined as L1 rules.
+- (c) As (a) for the pilot only; after the pilot, the operator decides.
+
+Merit pass on P19 (before the ruling): OpenCode prefers (a) amended; Codex prefers (b) as the default so that security updates keep flowing, with pilot pinning (c) only with consent and a stated end. Shared amendments: an urgent security update installs at once, and the new version stays quarantined until its contract tests pass and the operator approves it; the contract tests run as a staged candidate on the same machine (D-242 one machine); a host that cannot turn self-update off is disclosed at setup, and the server detects the running version and quarantines an unlisted one; pinning that affects other repos needs the operator's consent.
+
+P19 RULED (operator, 2026-12-05): (a) pin; host updates by the operator's approval, with the shared amendments of the merit pass. Added to D-253. Not yet applied to the designs (SP3, SP6, PD C.2.9, F.11, the floor table, the health screen).
+
+## Rows from the spike results
+
+### R-S7. Which A2A run counts (spike S7, `results/S7.md`)
+
+Run 1, the rig as fixed, fails one MUST requirement of the A2A conformance kit (CORE-SEND-003: a message with an unsupported media type is accepted). Run 2 turns on one documented SDK option, `validate_input_modes=True` (off by default), and passes 66 of 66 executed MUST requirements; the streaming requirements and the five task-type checks pass in both runs. The kit registers 17 MUST requirements it never tests (auth scopes, versioning, binding equivalence). The ruled fail outcome is the operator's choice between an own A2A layer and a new decision.
+
+- (a) [mine] Run 2 counts: a documented SDK option is configuration, not a code change. S7 passes; `validate_input_modes=True` becomes a build requirement in the LLD with a test. The 17 untested MUST requirements are listed as not covered by the kit, and the LLD adds the product's own contract tests for the ones the product uses.
+- (b) Run 1 counts: S7 fails, and the operator chooses an own A2A layer or a new decision.
+- (c) Run 2 counts, but S7 stays unproved until own tests cover the 17 untested MUST requirements.
+
+R-S7 RULED (operator, 2026-12-05): (a) with both reviewers' amendments. S4 part 4 RULED: design the gate in the LLD and retest later; chat approval stays off until a gated design passes. Recorded as D-254.
