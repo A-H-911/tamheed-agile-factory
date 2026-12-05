@@ -1859,9 +1859,9 @@ types:
     to_note: Withdrawn
     who:
     - OP
-    rule: feedback sending is off. The report never leaves the installation
+    rule: at any time, with feedback sending on or off. The report is withdrawn here at once, and its queued dispatch and retries stop in the same step. A report that was never sent never leaves the installation. When a send was tried and its reply was lost, or a send was in flight, the installation checks the server by request id, and only if the server got the report does it also withdraw it there. A later status poll never reopens the report. If the server refuses the withdrawal, the screen shows that
     approval: 'no'
-    tags: '[D-249]'
+    tags: '[D-249] [D-250] [D-251]'
   - from:
     - Filed
     - Received

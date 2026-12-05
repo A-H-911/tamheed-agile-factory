@@ -1,8 +1,8 @@
 # SP3 connectors: design
 
-Status: DRAFT for the operator, revision 3 (revision 2 applies D-245 and D-246, revision 3 applies D-248). Step 3 of PD H.6.
+Status: DRAFT for the operator, revision 4 (revision 2 applies D-245 and D-246, revision 3 applies D-248, revision 4 applies D-250 [D-250]). Step 3 of PD H.6.
 Template: `00-template.md`. Flows: `00-flow-register.md`. Coverage lists: `00-completeness.md`. Contracts with SP1: `sp1-server-core.md` as ruled by D-237.
-This design cites rules. It restates none. `[new Un]` marks a sentence that no source supports. Section 8 holds row Un. `(D-240, Un)`, `(D-240, Qn)` and `(D-241, Rn)` cite the ruling that settles a sentence. `(D-245, Xn)` cites row Xn of the second ruling batch (`../11-constraints/batch.md`, section "Rulings"). That batch rules the consequences of D-242, the four product-wide constraints. `(D-246)` cites the feedback server rulings (the N6 lines of that batch). `(D-248, Xn)` cites row Xn of the third ruling batch (`../11-constraints/batch3.md`, section "Rulings"). Its row ids are never rows of this design.
+This design cites rules. It restates none. `[new Un]` marks a sentence that no source supports. Section 8 holds row Un. `(D-240, Un)`, `(D-240, Qn)` and `(D-241, Rn)` cite the ruling that settles a sentence. `(D-245, Xn)` cites row Xn of the second ruling batch (`../11-constraints/batch.md`, section "Rulings"). That batch rules the consequences of D-242, the four product-wide constraints. `(D-246)` cites the feedback server rulings (the N6 lines of that batch). `(D-248, Xn)` cites row Xn of the third ruling batch (`../11-constraints/batch3.md`, section "Rulings"). Its row ids are never rows of this design. `(D-250, Xn)` cites row Xn of the fourth ruling batch (`../11-constraints/batch4.md`, Parts A to D and section "Rulings"). Its row ids B4-n, SP7 Un, Hn and Nn are never rows of this design [D-250].
 SP3 is sub-project 3 of D-99. The decision log wins over this design (PD 00). Gate A accepted the host mechanisms of PD C.2.9 as calls (D-227).
 "D-237 (SP1 Un)" names a ruled row of the SP1 design. A bare "Un" is a row of this design.
 
@@ -20,13 +20,13 @@ SP3 is sub-project 3 of D-99. The decision log wins over this design (PD 00). Ga
 | Merge gate | The merge hook allows only the head with a PR check pass. An operator-verified PR check counts. An inspection record never does | PM §6.4.3, PD C.6 | D-105, D-185, D-203, D-210 |
 | Release finish hooks | The finish story runs under a consumer agent's claim. The release-finish hook refuses the tag while Go is void. The hook refuses a re-tag of a used version on another commit | PM §6.5, §6.7, [call C71] | D-179, D-123 |
 | Enforcement levels and host floors | Level 2 only on fail-closed hosts. A version floor per host in each connector release. On an older host build, hard block and chat approval are off, shown as "soft enforced". Host version detection is open [new U24] | PD C.2.9, B.8, G.4 | D-10, D-29, D-192 (M16) |
-| Contract checks | A contract check per enforcement hook kind at connector start. The connector reports the loaded install (scope and version). A user-scope install is refused. "Connector start" is read as each host session start [new U28] | PM §9.2, F.4 `contract_report`, [call C76] | D-74, D-121 R8 |
-| Protected files and drift | Hook scripts, connector settings and MCP files need the operator's approval to change. The pointer section stays unlocked by an active item. `drift_report` sends the drift hash. The drift timer and the OpenCode file list are open [new U23] | PD C.2.9, PM §6.4.3, F.4 | D-70, D-132 |
+| Contract checks | A contract check per enforcement hook kind at connector start. The connector reports the loaded install (scope and version). A user-scope install is refused. Connector start means each host session start. The connector runs the start-time contract test, reports the install scope, the connector version and the host version, and the brief of that session says whether chat approval is on. A failed or unclear result turns chat approval off for that host in that session, even if an earlier session passed. Web approval stays (D-250, B4-6) [D-250] | PM §9.2, F.4 `contract_report`, [call C76] | D-74, D-121 R8 |
+| Protected files and drift | Hook scripts, connector settings and MCP files need the operator's approval to change. The pointer section stays unlocked by an active item. `drift_report` sends the drift hash. The drift timer interval is open [new U23]. The OpenCode protected files: every `opencode.json` and `opencode.jsonc` at any depth, the same files under each `.opencode/`, every `.opencode/plugins/` directory, and each local plugin directory that one of those files names. Agents, commands and skills under `.opencode/` stay free, as `.claude/` skills do under D-70 (option (a) of `batch4-binchanges.md`, which B4-3 takes; option (b), the whole tree, was not taken). Spike S3 lists OpenCode's real load paths, including files a plugin imports and symbolic links, and the list follows S3. Config outside the repo cannot be protected: a change there shows as drift in the brief and on the health screen (D-250, B4-3) [D-250] | PD C.2.9, PM §6.4.3, F.4 | D-70, D-132 |
 | Chat approval capture | Pre-check, host dialog, post-check, capture with the approval token, the request id and the hash of the shown text. A chat answer also needs the operator's Keycloak delegation for that machine, bound to the exact question. The delegation lasts 12 hours. When it expires, the approval waits in the web inbox (D-245, K6). Each answer is bound to its exact request, choices and revision. Expiry, sign-out, revocation or a text mismatch sends the question to the web inbox. The delegation never lets an agent approve (D-248, C4) | PD C.7, F.4 `approval_capture` | D-12, D-16, D-26, D-34, D-74, D-121 R6, D-171 |
 | Progress, hours and host cost | `post_tool` progress facts and active hours. `git_ping` after push, merge or tag. Agents push at every progress event. Host model spend goes in the PD F.4 host-spend observation, sent when the host exposes its spend (D-240, Q19). How the connector reads it per host is Builder's [new U26]. Agent hours are the sum of gaps between hook events of a session, each gap capped at 5 minutes, booked to the session's active claim (D-240, U10) | F.4, PD E.5.2, PM §2.1 | D-71, D-107, D-53 |
 | Heartbeat | A timer while a claim is Active, also while the session waits for the operator, because an Expired claim never revives (D-121 R4) [new U22]. Lease 30 minutes, heartbeat every 5 minutes | F.4, F.2.4, PM §6.4.1 | D-121 R4, D-237 (SP1 U11) |
 | Handoff | Asked at compaction and stop, where the host allows it. With none, the server writes one from the journal | F.4 `handoff`, PD C.2.9 | D-42 |
-| Unreachable server and local journal | The per-consumer level decides: block tracked work (default), or queue facts and replay. Claims and approvals never queue. Queued records carry the server epoch last seen. A local repair screen covers a connector that cannot reach the server (D-245, U3). The CLI serves it as a small local page on the machine, so it works while SP1 is down (D-249, H9) | F.4, PM §9.2, [call K6] | D-11, D-14, D-121 R9, D-231 |
+| Unreachable server and local journal | The per-consumer level decides: block tracked work (default), or queue facts and replay. Claims and approvals never queue. Queued records carry the server epoch last seen. The journal replays in one order per repo: each repo's records replay in local write order. A refused or stuck record stops only its repo. Caps: an age cap (default 7 days) and a size cap (default set in the LLD from a measurement), both settings. At either cap no new tracked work starts on that machine. An unacknowledged record is never deleted, except by a purge or the operator's recorded discard (D-250, B4-11) [D-250]. A local repair screen covers a connector that cannot reach the server (D-245, U3). The CLI serves it as a small local page on the machine, so it works while SP1 is down (D-249, H9) | F.4, PM §9.2, [call K6] | D-11, D-14, D-121 R9, D-231 |
 | Client-side fencing | The connector refuses a server with a lower epoch than the highest it saw. The answer to the first authenticated call of a connection carries the epoch: `session_start` and `heartbeat`. The connector stores the highest epoch and refuses a lower one before its first write. A re-authentication reads the epoch again (D-240, Q1). The connector receives the current epoch with its token at enrolment (D-241, R1). Enrolment also returns the server epoch (D-248, C8) | F.4, PD G.6, [call C125] | D-218, D-248 |
 | Lost-window claims | A hook check that names a lost-window claim receives "claim unknown after restore, claim again". The new claim binds the existing branch | F.2.4, F.4, PM §9.2 | D-234 |
 | Worktrees | One worktree per claimed item on each machine. A worktree finds its project through the git common directory, else the remote URL. Cleanup after Closed plus the worktree retention. Worktree retention is a project setting, default 7 days (D-245, X5). Branches stay. Windows read-only flags cleared first. Unpushed commits keep the worktree | PD C.2.9, PM §6.4.3, F.2.4, [call C101] | D-104, D-139, D-192 (m2), D-218 |
@@ -80,7 +80,7 @@ SP3 is sub-project 3 of D-99. The decision log wins over this design (PD 00). Ga
 
 | Spike | What it settles in SP3 | Gates |
 |---|---|---|
-| S3 OpenCode fail-closed blocking | Whether OpenCode runs at level 2, or at level 1 shown as "soft enforced". The first OpenCode floor [new U17] | M3 |
+| S3 OpenCode fail-closed blocking | Whether OpenCode runs at level 2, or at level 1 shown as "soft enforced". The first OpenCode floor [new U17]. S3 lists OpenCode's real load paths, including files a plugin imports and symbolic links. The OpenCode protected-file list follows S3. Fallback if S3 shows that the connector cannot block a change on OpenCode: the drift hash catches it at session start and before a commit, and tracked work stops until the operator approves (D-250, B4-3) [D-250] | M3 |
 | S4 Chat answer capture | The answer shapes, timeout and pre-filled detection on both hosts. The contract test. Fallback: web approval only for that host [new U18] | M3 |
 | S6 Windows worktrees and line endings | Worktrees, long paths and hooks on Windows in M0. A full claim-to-Closed run with zero export diff in M3 [new U19] | M0, M3 |
 | S8 MCP dual revision | The server serves the MCP revision each host speaks. SP3 consumes the result | M1 |
@@ -98,13 +98,13 @@ SP3 is sub-project 3 of D-99. The decision log wins over this design (PD 00). Ga
 | Committed footprint per consumer repo | The pointer section and the plugin enable | D-30, D-59 |
 | Per-host floor table per connector release | The oldest host version on which every enforcement hook passes its crash, timeout and bad-output tests. SP3 owns the versioned host-floor table (D-240, Q23) | PD C.2.9, G.4 |
 | Per-host contract tests | Enforcement hooks and chat capture per supported host version | D-74, PD G.4 |
-| Local journal per machine | Queued facts, each with the server epoch last seen. The journal is a purge holder: it scrubs on the purge command and confirms (D-240, Q3) | F.4, PM §9.2, D-231, PD G.8 |
+| Local journal per machine | Queued facts, each with the server epoch last seen. The journal is a purge holder: it scrubs on the purge command and confirms (D-240, Q3). One replay order per repo, with an age cap and a size cap (D-250, B4-11) [D-250] | F.4, PM §9.2, D-231, PD G.8 |
 | Local connector state per machine | Server address, tokens, repo-to-project map, the highest server epoch seen, the last good contact time, the pending link operation id | D-59, D-218, F.4, D-121 R8. The central UI holds the settings of each connector and sends them at session start (D-245, U3). The UI shows when each connector last applied its settings (D-248, G29). No ruling names the message that reports it |
 | Worktrees per machine | One per claimed item, removed after the retention period | D-104, [call C101] |
 
 - The approval token sits in the OS credential store (D-240, B4).
 - The location and format of the local connector state are open [new U15].
-- The format, location and retention of the local journal are open [new U16].
+- The format and location of the local journal are open [new U16]. Its replay order and retention follow D-250 (B4-11): see 1.1 [D-250].
 
 ### 3.2 Read only or held for others
 
@@ -130,7 +130,7 @@ SP3 is sub-project 3 of D-99. The decision log wins over this design (PD 00). Ga
 | FL-07 | Producer | `feedback_propose` from a consumer session |
 | FL-11 | Producer | Hook checks. SP1 owns the message fields (F.4) |
 | FL-12 | Producer | Chat capture. S4 sets the contract test. The chat answer needs the operator's delegation for that machine (D-245, K6) |
-| FL-13 | Producer | Contract, drift and install reports at connector start and on a timer |
+| FL-13 | Producer | Contract, drift and install reports at connector start and on a timer. Connector start means each host session start (D-250, B4-6) [D-250] |
 | FL-14 | Producer | `replay` from the local journal |
 | FL-28 | Producer | `connect` submits the repo link and intake. `connect` shows a one-time code. The operator approves it on the signed-in web page. The server hands the token to the waiting client (D-240, Q8). Changed by D-248 (C8): enrolment uses Keycloak's device grant, whose user code is the one-time code of Q8. Machines use the device grant and service accounts (D-245, K1). An "add a machine" screen shows the command and the one-time code (D-245, U3) |
 | FL-34 | Consumer | The lost-window refusal. The connector shows it and the agent claims again |
@@ -153,6 +153,8 @@ SP3 is sub-project 3 of D-99. The decision log wins over this design (PD 00). Ga
 | Host not fail-closed, or older than the floor | Level 1: the server refuses, hooks nudge. Hard block and chat approval off. "soft enforced" | D-10, D-29, PD C.2.9, S3 |
 | Server unreachable | The per-consumer level decides. Block tracked work is the default. Claims and approvals never queue. A local repair screen covers a connector that cannot reach the server (D-245, U3). The CLI serves it as a small local page on the machine, so it works while SP1 is down (D-249, H9) | D-11, D-14, D-121 R9. The level is a server setting per connector actor, sent in the `session_start` answer and cached on the machine. With no cache: block (D-240, U8). Tracked work follows per-repo path lists captured at repo intake, with a default, changed under AP-PROC (D-240, U9) |
 | Replay after an outage | Facts apply. State writes go to the replay inbox | D-121 R9 |
+| Replay record refused or stuck | It stops only its repo. That repo shows "blocked" in the brief and on the health screen. The other repos replay on [D-250] | D-250 (B4-11) |
+| Local journal at its age cap or size cap | No new tracked work starts on that machine. An unacknowledged record is never deleted, except by a purge or the operator's recorded discard [D-250] | D-250 (B4-11) |
 | Replay after a restore | Every record from a lower epoch goes to the replay inbox, facts included | D-231 |
 | Lost acknowledgment of a replayed record | A repeat has no second effect | D-121 R15 |
 | Server with a lower epoch than the highest seen | The connector refuses it | F.4, [call C125]. Epoch source: D-240 (Q1), D-241 (R1) |
@@ -165,7 +167,9 @@ SP3 is sub-project 3 of D-99. The decision log wins over this design (PD 00). Ga
 | Connector below the project floor | Claims, writes and chat approvals refused with "update the connector". Reads stay open | F.2, F.11, PM §6.4.2 |
 | Older tool listing, renamed tool | "tools changed, restart the host session". "renamed to X" for one minor version | F.11, [call C76] |
 | Hook path version | The server serves the current and the previous major | F.11 |
-| Contract check fails | Chat approval off for that host. The brief says so. The web works | D-74 |
+| Contract check fails | Chat approval off for that host. The brief says so. The web works. A failed or unclear result at a host session start turns chat approval off for that session, even if an earlier session passed (D-250, B4-6) [D-250] | D-74, D-250 (B4-6) |
+| OpenCode change that the connector cannot block | Fallback if spike S3 shows it: the drift hash catches the change at session start and before a commit. Tracked work stops until the operator approves [D-250] | D-250 (B4-3) |
+| Config outside the repo changed | It cannot be protected. The change shows as drift in the brief and on the health screen [D-250] | D-250 (B4-3) |
 | Capture without the request id | Refused | D-121 R6 |
 | Shown text, choices or ids differ from the stored request | Chat approval refused for that request. Web approval | D-171. `pre_tool` also covers the host question tool: the server checks the request id and the text hash before the dialog (D-240, U7) |
 | Question call with pre-filled answers | Denied | F.4 [call] |
@@ -217,7 +221,7 @@ SP3 is sub-project 3 of D-99. The decision log wins over this design (PD 00). Ga
 |---|---|---|
 | T-03 | Two tokens. The hook captures the dialog answer with the server-built request id | D-26, D-16, D-34, D-121 R6 |
 | T-04 | The capture carries the hash of the shown text, choices and ids. A mismatch goes to web approval | D-171 |
-| T-05 | A contract test per host version in the pipeline and at connector start. On failure chat approval is off | D-74 |
+| T-05 | A contract test per host version in the pipeline and at each host session start. On a failed or unclear result chat approval is off for that session (D-250, B4-6) [D-250] | D-74, D-250 (B4-6) |
 | T-06 | Deny question calls with answers. Refuse timeout answers and unknown shapes | F.4 [call] |
 | T-10 | Contract and drift reports at start and on a timer, so silence is visible | D-171, D-178 |
 | T-12 | Hard block on fail-closed hosts. Hooks refuse non-Active claim writes except the four listed | D-10, D-29, PM §6.4.2 |
@@ -239,7 +243,7 @@ SP3 is sub-project 3 of D-99. The decision log wins over this design (PD 00). Ga
 | Real-host end-to-end | A real host takes a seeded project through claim, PR, merge and Closed under the $5 cap | PD G.4, D-157 |
 | Hard block [new U30] | Source edits without an active item are refused. Docs, specs and plans pass. Commits on an unbound branch, direct commits to the integration branch and main, and work outside the bound worktree are refused | D-57, D-101, D-104 |
 | Non-Active claim writes [new U30] | Each of the four listed writes passes. Every other commit, push or merge is refused | PM §6.4.2 |
-| Protected files [new U30] | A change without approval is refused or raises a drift event. The pointer section stays editable with an active item | D-132 |
+| Protected files [new U30] | A change without approval is refused or raises a drift event. The pointer section stays editable with an active item. On OpenCode, when the connector cannot block the change, the drift hash catches it at session start and before a commit, and tracked work stays stopped until the operator approves (D-250, B4-3) [D-250] | D-132, D-250 (B4-3) |
 | Floors [new U30] | An older host build reads "soft enforced" with chat approval off. A connector below the project floor cannot claim or write and can still read | PD C.2.9, F.11 |
 | Unreachable server [new U30] | The default level blocks tracked work. Level 1 queues facts. A claim or an approval never queues | D-11, D-14, D-121 R9 |
 | Replay [new U30] | Facts apply. State writes reach the inbox. After a restore every lower-epoch record reaches the inbox. A repeated replay has no second effect | D-121 R9, D-231, D-121 R15 |
@@ -288,19 +292,19 @@ Ruled by D-240 (2026-12-04) and D-241 (2026-12-05). The Ruling column holds the 
 | Id | Item | Settled by |
 |---|---|---|
 | U15 | Location and format of the local connector state | Internal |
-| U16 | Format, location and retention of the local journal, and replay order | Internal |
+| U16 | Format, location and retention of the local journal, and replay order | Internal for format and location. Order and retention settled by D-250 (B4-11 b): one replay order per repo, with an age cap and a size cap. A stuck record stops only its repo. An unacknowledged record is never deleted, except by a purge or the operator's recorded discard [D-250] |
 | U17 | Hook timeouts and fail-closed behaviour per host, and the first OpenCode floor | S3 |
 | U18 | Answer shapes, timeout and pre-filled detection per host | S4 |
 | U19 | Windows worktrees, long paths, line endings and read-only flags | S6. D-240 (B13) |
 | U20 | Worktree location on disk, and reuse of a worktree for a takeover or a lost-window claim on the same machine | Internal |
-| U21 | How the connector learns the claim id after `claim_take` | Internal. Settled by D-240 (SP3 U6) |
-| U22 | The heartbeat timer while the host session is idle | Internal |
-| U23 | Drift timer interval, and the OpenCode protected-file list (D-70 names the Claude Code files) | Internal |
-| U24 | Host version detection and the format of the floor table | S3, S4. Settled by D-240 (Q23) for the floor table |
+| U21 | How the connector learns the claim id after `claim_take` | Internal. Settled by D-240 (SP3 U6). Settled by D-250 (B4-2): the repeatable worktree acknowledgment gives the connector the claim id [D-250] |
+| U22 | The heartbeat timer while the host session is idle | Internal. Stays Builder's. Confirmed by D-250 (B4-23) [D-250] |
+| U23 | Drift timer interval, and the OpenCode protected-file list (D-70 names the Claude Code files) | Internal for the drift timer interval. The OpenCode list settled by D-250 (B4-3 a): every `opencode.json` and `opencode.jsonc` at any depth, the same two files under each `.opencode/` directory, every `.opencode/plugins/` directory, and each local plugin directory that one of those files names. The list follows spike S3. Agents, commands and skills under `.opencode/` stay free. The AGENTS.md pointer section stays unlocked by an active item (D-132) [D-250] |
+| U24 | Host version detection and the format of the floor table | S3, S4. Settled by D-240 (Q23) for the floor table. Settled by D-250 (B4-4): the host-floor table is in the signed release bundle, owned by SP3. Spikes S3 and S4 prove version detection [D-250] |
 | U25 | Framework adapter triggers and detection | Internal |
-| U26 | Reading host model spend per host | Internal. Settled by D-240 (Q19) for the spend observation |
+| U26 | Reading host model spend per host | Internal. Settled by D-240 (Q19) for the spend observation. Settled by D-250 (B4-5): the host-spend observation and "unattributed host spend" (D-240 Q19, D-241 R13) [D-250] |
 | U27 | The skills (three at most) and the pointer text | Internal |
-| U28 | "Connector start" read as each host session start | Internal |
+| U28 | "Connector start" read as each host session start | Settled by D-250 (B4-6 a): each host session start runs the contract test. A failed or unclear result turns chat approval off for that host in that session [D-250] |
 | U29 | Intake proposals: detected test command, platform, adapter and report paths for the operator to confirm | Internal |
 | U30 | The new tests of section 7 join the step-5 case list | Internal. D-240 (B12) |
 

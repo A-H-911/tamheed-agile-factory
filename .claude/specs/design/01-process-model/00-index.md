@@ -11,6 +11,8 @@ Update 2026-12-03: D-228 applied (Gate A cut details). Each changed place carrie
 Update 2026-12-05: D-245 (the second ruling batch of D-242) and D-246 (the feedback server) applied to the prose of §6, §9.2 and §10. Each changed place carries [D-245] or [D-246]. The §4 tables are generated from the process definition. D-248 applied their feedback changes.
 Update 2026-12-05: D-248 (the third ruling batch) applied to §3.23, §4.23 (through the process definition), §9.1, §9.2, §10 and Appendix C (C125). Each changed place carries [D-248].
 Update 2026-12-05: D-249 (the gap rulings after the D-248 apply) applied to §3.23, §4.23 (through the process definition) and §10. Each changed place carries [D-249].
+Update 2026-12-05: D-250 (batch 4) applied to §3.23, §4.23 (through the process definition: the Filing Pending withdrawal), §9.2 (the contract check, the replay order and the repeated-loop brake) and §10. Each changed place carries [D-250].
+Update 2026-12-05: D-251 (the gap rulings after the D-250 apply, J1 to J4 and K1) applied to §10, and K1 to the generated §4.23 table. Each changed place carries [D-251].
 Sources in precedence order: `decisions-log.md`, then `tamheed-analysis/11`, `09`, `07` and `08`, then `06`. Files `10` and `05` are input.
 Tags: [D-xx] or [F-xx] = an operator decision says it. [call Cn] = a design call (Appendix C). A [call] was a proposal until Gate A ruled on it (D-227).
 Text carried over from the proposal files `06` to `09` and `11` without a log row is a [call], with its source in Appendix C.

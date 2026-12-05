@@ -49,6 +49,8 @@ The operator accepted every recommendation, in four groups.
 
 ## Left after the D-249 apply (for the next batch or the LLD)
 
+All six were ruled or confirmed in batch 4 (D-250, `batch4.md`): H5 with SP7 U8, H8, H7, H3, H4 and H9 in confirmations A3 and the C-group.
+
 - H5: the Withdrawn move from Filing Pending copies the actor (OP) and approval ("no") of the existing Withdrawn move. Confirm.
 - H8: "the same signed bundle" does not say whether it is the release bundle or the pilot bundle.
 - H7: the release-notes reader's behaviour when the repo host is unreachable, and its credential.

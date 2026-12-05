@@ -127,6 +127,7 @@ Names of tools, events and messages come from `04-interfaces.md`. They are all [
 | Accepts a chat answer only from the hook capture, with the approval token | [D-16] [D-26] |
 | A chat answer also needs the operator's Keycloak delegation for that machine, bound to the exact question. The delegation for one machine lasts 12 hours. When it expires, the approval waits in the web inbox | [D-245] |
 | Turns chat approval off for a host whose contract check fails. The brief says so | [D-74] |
+| The contract check runs at each host session start. A failed or unclear result turns chat approval off for that host in that session, even if an earlier session passed. Web approval stays | [D-250] |
 | Accepts AP-FILE and AP-OPS in the web UI only | [D-68] [D-121 R13] [D-128] |
 | Records Stale, Void, Late and Revoked answers. Never applies a stale answer | [D-121 R6] [call C72] |
 | Supports batch approvals with one hash per item | [D-136] |
@@ -226,12 +227,14 @@ Names of tools, events and messages come from `04-interfaces.md`. They are all [
 - Worktree cleanup: the connector removes a worktree when its item is Closed and a retention period has passed (§6.4.3). Worktree retention is a project setting, default 7 days [D-245]. Branches stay. On Windows it clears read-only file flags first. A worktree with unpushed commits stays, and the brief reports it. [D-192] [call C101] [call]
 - Framework adapters map Superpowers specs and plans and ECC output to items, evidence, handoffs and lesson candidates. [D-59]
 - Hook scripts, connector settings and MCP files need the operator's approval to change. A drift hash reports changes. [D-132]
+- On OpenCode these are every `opencode.json` and `opencode.jsonc` at any depth, the same files under each `.opencode/`, every `.opencode/plugins/` directory, and each local plugin directory that those files name. The list follows spike S3 (`04` F.4). The AGENTS.md pointer section stays unlocked by an active item (D-132 class two). Agents, commands and skills under `.opencode/` stay free. [D-250]
 - A connector switch (`06` H.3.1 phase 4) is an AP-PROC change of protected files. A `connect` switch mode makes every edit as one AP-PROC change after the final import. [D-237] [D-240]
 - SP1 marks the switch passed only when the connector's drift and contract reports show the approved files and the connector's report shows the tamheed plugin disabled in that repo. [D-237] [D-241]
 - Coexistence with tamheed in one repo: SP3 and the separate import tool of SP5 never write the heading text "## Tamheed progress tracking" or the tamheed note span markers. Only the switch step removes the span. One test asserts it. [D-240] [D-245]
 - A second test opens a new legacy session after the switch and checks that the note does not come back. [D-241]
 - The unattended loop: SP3 ships a loop driver that starts one host session per item. SP1 picks and claims atomically. SP2 gives the brakes and the parking notice. [D-240]
 - The connector keeps a local journal for offline replay. Claims and approvals never queue. [D-11] [D-121 R9]
+- The local journal replays in one order per repo. A stuck record stops only its repo. An age cap and a size cap stop new tracked work on that machine. An unacknowledged record is never deleted, except by a purge or the operator's recorded discard (`04` F.4). [D-250]
 
 ### C.2.10 Web control plane (sub-project 4)
 
@@ -244,6 +247,7 @@ Names of tools, events and messages come from `04-interfaces.md`. They are all [
 | Every setting is readable and editable in the product web UI at its scope. A file or a CLI flag is never the only way. A secret shows a status, never its value | [D-242] [D-245] |
 | The product web UI has screens for everything an operator of this product needs from Keycloak. The realm is set up automatically. The Keycloak console stays reachable only for settings that no product screen uses | [D-245] |
 | One machine-readable settings catalog holds every setting with scope, default, check and screen. It classifies all 193 entries. It generates the simple Settings screens and the guide. A fixed value stays a constant and is not a setting. Enrolment, migration, approvals and restarts stay designed flows | [D-245] |
+| Each number is classed before the settings catalog is built: a setting, a protocol value, a measured fact or a security floor. Only settings are editable. Protocol values, measured facts and security floors show read-only in the UI. A setting with a floor cannot go below it (`04` F.8) | [D-250] |
 | SP1 holds the settings catalog and its API. SP4 owns the screens. Each setting also names the component that checks and applies it. The setup and local repair screens work while SP1 is down [D-248]. The CLI serves the setup wizard and the local repair screen as a small local page on the machine, so they work while SP1 is down. SP4 builds the screens, SP6 the CLI side [D-249] | [D-248] [D-249] |
 | A secret can be set, replaced and revoked, and is never shown again. The UI says when a removed secret is still valid at its issuer | [D-245] |
 | The setup wizard: `up` starts it in the browser on localhost. It asks for the data folder, the administrator account, the backup destination, the model provider, the optional features, and the Keycloak server options that the Keycloak console does not hold. The single-use code from `up` creates the first administrator. It is the only setup code: valid 15 minutes, localhost only, closed after use [D-248]. Setup warns that a second disk in the same machine does not protect against machine loss [D-248] | [D-245] [D-248] |
@@ -292,15 +296,15 @@ Names of tools, events and messages come from `04-interfaces.md`. They are all [
 | Outbound Feedback items live in the server catalog | [call C18] |
 | The Screener builds and redacts the bundle. Work item content never leaves | [D-67] [call C18] |
 | The operator approves the exact text in the web UI, with a fresh sign-in (AP-FILE). The installation then sends the report to the feedback server | [D-68] [D-245] [D-246] |
-| Feedback sending is off until the operator turns it on and the installation registers. Turning it off stops dispatch and retries at once and shows pending reports. Sending to a changed destination needs a confirmation [D-248]. The confirmation shows the old and the new address and the number of reports waiting [D-249] | [D-248] [D-249] |
+| Feedback sending is off until the operator turns it on and the installation registers. Turning it off stops dispatch and retries at once and shows pending reports. Sending to a changed destination needs a confirmation [D-248]. The confirmation shows the old and the new address and the number of reports waiting [D-249]. After a new registration, the H12 confirmation approves the move of the waiting ordinary reports to the new address. A waiting security report moves only if the key fingerprint is unchanged. A report whose send to the old server had a lost reply is first checked with the old server [D-251] | [D-248] [D-249] [D-251] |
 | The feedback server is a purpose-built server, separate from every installation. It belongs to the product repo. It holds the reports, the triage and the status itself | [D-246] |
 | The feedback server runs its own Keycloak and PostgreSQL. An installation registers once after its operator approves, and gets its own client identity. Registration is limited and revocable. Maintainers sign in to the triage UI through that Keycloak | [D-246] |
-| The feedback server's Keycloak issues the installation's identity. After a restore, re-registration recovers access to earlier reports | [D-248] |
+| The feedback server's Keycloak issues the installation's identity. After a restore, re-registration recovers access to earlier reports [D-248]. This needs the one-time recovery code. A lost code means a new registration with no earlier history [D-250] | [D-248] [D-250] |
 | A moderated public status page shows only what a maintainer publishes: a short title and the status. Report text, reporter identity and security reports are never public. D-67 holds | [D-246] |
-| A security report: the installation encrypts it to a maintainer public key that ships in the product repo, and sends it on a separate route. The private key never lives on the feedback server | [D-246] |
+| A security report: the installation encrypts it to the security public keys that ship in the product repo [D-250], and sends it on a separate route. The private keys never live on the feedback server | [D-246] [D-250] |
 | A security report takes its own move on the encrypted route, never the ordinary filing move. AP-FILE approves the exact redacted text and the private destination before encryption. A failed encryption or a refused receipt leaves it pending. A retry sends its stored encrypted bytes | [D-248] |
-| Limits: 256 KB per report and 50 reports per installation per day. Closed reports are kept for good. Each limit is a setting in the feedback server's UI | [D-246] |
-| The feedback server also has a total monthly budget, a setting set below the quota of its public address. The budget counts what the public address meters: requests and outbound bytes, including token calls, public page reads and refusals [D-248]. Near either limit the server refuses new reports with `feedback server full, retry after <date>` | [D-246] [D-248] |
+| Limits: 256 KB per report and 50 reports per installation per day. Closed reports are kept for good. Each limit is a setting in the feedback server's UI. The installation keeps a refused 51st report of a day and retries with the same request id at the reset time that the server gives. The backlog shows. No retry when sending is off or the report is withdrawn [D-251] | [D-246] [D-251] |
+| The feedback server also has a total monthly budget, a setting set below the quota of its public address. The budget counts what the public address meters: requests and outbound bytes, including token calls, public page reads and refusals [D-248]. Near either limit the server refuses new reports with `server busy, try after <date>` | [D-246] [D-248] |
 | An identical retry returns the first receipt. Different text under the same request id is refused and needs a new AP-FILE approval and a new request id | [D-248] |
 | An installation keeps a refused report and retries, so nothing is lost. Status checks are daily | [D-246] |
 | The maintainers' installation pulls accepted reports, outbound only, and creates Inbound Feedback items in the product's project. The pull is in v1. Each accepted report is imported once by its stable report id, also after a crash | [D-246] [D-248] |
@@ -309,6 +313,13 @@ Names of tools, events and messages come from `04-interfaces.md`. They are all [
 | A maintainer can redact a kept report. A record with no content stays: the hash, the actor, the reason and the time. The reporter is notified and told to rotate the secret. Backups and restores apply the redaction. An encrypted security report follows its own offline procedure | [D-248] |
 | The design requires only an always-on Docker host with a public HTTPS name. The maintainers choose the place | [D-246] |
 | A released fix that nobody can re-run stays open until checked again | [D-66] |
+| The server contract is one versioned contract in the one interface catalog. `04` F.9 points to it | [D-250] |
+| The installation's operator starts registration in Settings, by the device grant. One client per installation, a daily cap on new registrations, and single-use invitation codes as the fallback. A one-time recovery code, kept outside the backup, proves continuity after a restore (`04` F.9) | [D-250] |
+| Security reports use the age format and a versioned key file with two or more security keys. Each release pins its fingerprint. The server keeps the ciphertext, its size, time and installation only. The reporter sees the ordinary states, privately. The server refuses to publish a security report. The ordinary pull never reads security reports (`04` F.9). A failed key-file check holds a security report unsent with "security key check failed" on the health screen. A report is never sent with an untrusted key [D-251] | [D-250] [D-251] |
+| Two quota limits, each 80% of what the public address meters: requests and outbound bytes. Revoke stops new reports and marks earlier ones "from a revoked installation" (`04` F.9) | [D-250] |
+| Reporter actions carry an action id and the expected status. A withdrawal from Filing Pending is local at once. Only when a send was tried and its reply was lost does the installation check the server by request id at the next contact, and only if the server got the report does it also withdraw it there. A report that was never sent shows "withdrawn", with no server step (`04` F.9) | [D-250] |
+| The release reader needs no credential for a public repo. While the host is down it shows "release status stale since" and never marks Released from unread notes. After recovery it reads every release since the last one processed (`04` F.9) | [D-250] |
+| The feedback server backs up both databases and the Keycloak configuration as one set. Revocations and redactions go to the destination at once. A security maintainer replaces an encrypted report with a redacted copy (`04` F.9) | [D-250] |
 
 - SP7 designs and builds the feedback server and owns the server contract. SP1 owns the sender and the pull in the installation: transport and state. SP2 builds and screens the report text. SP4 owns the screens. [D-246] [D-248]
 - SP7 is built in M5, with its own end-to-end exit test (`06` H.2). [D-248]
@@ -316,6 +327,8 @@ Names of tools, events and messages come from `04-interfaces.md`. They are all [
 - This reverses D-68 and D-69. No feedback uses the public issue form, maintainer labels on the forge, or the forge's private vulnerability reporting. [D-246]
 - Pilot setup: the operator's own feedback server runs on the operator's machine, reached through ngrok's free plan. That plan gives 20,000 requests and 1 GB a month, one assigned stable domain and a revocable licence. Browser visitors to the public status page and to the Keycloak sign-in see ngrok's warning page first, and page views count against the quota. The warning page does not affect installations that send reports. The quota guard still refuses new reports near the total monthly budget. [D-246]
 - The pilot keeps two separate Keycloak servers: the installation's and the feedback server's. A test runs public sign-ins and a backup while a local hook and an approval run. It checks that ngrok reaches neither admin console. If the machine cannot carry it, the feedback stack moves to another host, never to a weaker identity setup. [D-248]
+- The feedback server is its own Compose project. The tunnel agent runs as a container on a separate entry network that holds only the feedback server's web service and Keycloak's public sign-in paths, never an admin console. It shares no volume, network, credential or Docker socket with the installation. [D-250]
+- Host exit: the maintainers may move the feedback server to any Docker host with a public HTTPS name, for example Tailscale Funnel when ngrok stops. Installations use the address that the product repo publishes. Reports wait on the installation while the server is unreachable. [D-250]
 
 ### C.2.13 Backup, off-site copies and recovery
 
@@ -333,6 +346,9 @@ Names of tools, events and messages come from `04-interfaces.md`. They are all [
 | Warns when the last snapshot push is over one hour old | [D-192] [D-182] |
 | Shows the recovery promise. It follows the newest complete copy that passed a check. With no destination: no protection against machine loss. With a destination: the age of that copy [D-248]. The 4-hour target shows only with a tested standby. A miss shows on the health screen and in the brief | [D-192] [D-182] [call] [D-245] |
 | The backup holds the Keycloak database and configuration | [D-245] |
+| Backups never copy a live database folder. Each PostgreSQL is dumped (pg_dump), and Keycloak's configuration is exported | [D-250] |
+| Project records (candidate manifests, promotion rows) live in the project store. Installation records (the replay inbox, the local epoch, the reserved ranges) live in the catalog. One recovery manifest ties them together | [D-250] |
+| A restore checks the snapshot digests and reconciles with the ledger before writes resume. A purge also removes the purged project's records from the replay inbox | [D-250] |
 
 - The backup destination is optional. The operator sets it in the UI: any git remote, or a folder on another disk. It is private, with access control and encryption. [D-245]
 - An install with no backup destination runs, with a permanent warning. A restore with no trusted ledger opens a new id namespace and keeps the old ids as aliases. The restored content stays marked "not reconciled" until the operator confirms the purges and revocations that came after the backup. [D-245]
@@ -357,7 +373,8 @@ Names of tools, events and messages come from `04-interfaces.md`. They are all [
 | During the pilot the maintainer builds and signs one bundle once. It reaches each pilot machine by file copy, and each machine checks its digest and signature. Public channels start at the first public release | [D-248] |
 | During the pilot the Claude Code marketplace is a local folder or a private git repo, tested first | [D-248] |
 | SP6 packages the separate import tool beside the CLI | [D-248] |
-| The feedback server image ships in the same signed bundle | [D-249] |
+| The feedback server image ships in the same signed bundle: the pilot bundle during the pilot, the release bundle from the first public release. A consumer installation does not start it [D-250] | [D-249] [D-250] |
+| The D-241 (R17) fallback stays. Only the ruled publish path on the home server ever receives signing or publish credentials. A test shows that no other trigger reaches them. Triggers, caching and the branch-to-stage map stay Builder's | [D-250] |
 
 ## C.3 Runtime and deployment
 
@@ -373,13 +390,15 @@ Names of tools, events and messages come from `04-interfaces.md`. They are all [
 | `otel-collector` | Optional external stack | Optional | [D-18] |
 | `ntfy` | Self-hosted push server for approval notices, reached through remote access. iOS delivery also uses the upstream poll server | Docker stack. Optional: only when push is on | [D-162] [call] [D-245] |
 | `ntfy` (second instance) | The home-server-loss notice. It checks its own publisher and reader tokens locally | The standby machine of the standby add-on | [D-240] [D-241] [D-245] |
-| (feedback server) | A separate server of the product repo: reports, triage, the public status page, its own Keycloak and PostgreSQL (C.2.12). It is not part of an installation's stack | Any always-on Docker host with a public HTTPS name, chosen by the maintainers. In the pilot it keeps its own Keycloak, separate from the installation's. If the machine cannot carry both, the feedback stack moves to another host [D-248] | [D-246] [D-248] |
+| (feedback server) | A separate server of the product repo: reports, triage, the public status page, its own Keycloak and PostgreSQL (C.2.12). It is not part of an installation's stack | Any always-on Docker host with a public HTTPS name, chosen by the maintainers. In the pilot it keeps its own Keycloak, separate from the installation's. If the machine cannot carry both, the feedback stack moves to another host [D-248]. It is its own Compose project. Its tunnel agent sits on a separate entry network. A consumer installation does not start it [D-250] | [D-246] [D-248] [D-250] |
 | (runner VM) | A runner role: one disposable Linux VM per job, with its own private Docker daemon | The home server first, else another runner machine. The spike decides (`06` H.4) | [D-241] [D-245] |
 
 - brew and choco install the `tamheed-agile-factory` CLI. `up` starts this Compose stack and the setup wizard (C.2.10). The CLI serves the setup wizard and the local repair screen as a small local page on the machine, so they work while SP1 is down [D-249]. Every server part runs in Docker. There is no install mode with no Docker. [D-154] [D-245]
 - Worker supervision: a small watchdog process runs beside the worker in its container, apart from the worker's event loop. It ends the worker when the worker's heartbeat stops. The Docker restart policy starts the container again. [D-240] [D-245]
 - The server watches the worker heartbeat. While the worker is down, the server refuses new agent work with a retry time and shows the state on the health screen. SP2 owns the signal and the deadline, SP6 the restart, SP1 the watch. [D-240]
 - The stall deadline is an installation setting. Its default is 2 minutes with no heartbeat, set again after the pilot. [D-240] [D-241]
+- Each stateful service keeps its data in its own subfolder of the data folder chosen in setup, mounted only on that service. [D-250]
+- Each service has a Compose health check with its native check (pg_isready, Keycloak's health endpoint). SP1 reads the health of the services it already calls. The launcher reports the health of what it runs. SP1 gets no new path into an isolated part. [D-250]
 
 Data layout on the home server [call]:
 
@@ -397,6 +416,7 @@ data/
 
 - Agent sessions in `sessions.sqlite` are declared rebuildable. Backups do not copy them. After a restore each agent resumes from its last handoff and the journal. [D-218] [call C126]
 - The server listens on localhost by default, and on the chosen private network address only when remote access is on [D-248]. Setup configures and tests TLS, the Keycloak callbacks and passkey re-enrolment for that address [D-248]. Setup configures TLS for the chosen private address. With Tailscale it fetches the certificate itself. With the user's own name the user supplies the certificate files. SP6 owns it [D-249]. Remote access is a setting. Tailscale is the supported and recommended way, because it gives a name and a certificate. A user's own private DNS name and certificate is the other way. [D-15] [D-160] [D-245]
+- A negative test for each published port shows that no other interface and no IPv6 wildcard answers. The attachment port of `04` F.8 is one of them. The feedback server's public entry is tested apart. [D-250]
 - Secrets (provider keys, forge tokens) live in Docker secrets. [call] [D-245]
 - The catalog stores token hashes only. [call]
 
@@ -614,6 +634,7 @@ sequenceDiagram
 | Steps | Rule | Tag |
 |---|---|---|
 | 1, 5 | A contract test per host version runs in the pipeline and at connector start. On failure, chat approval is off and the brief says so | [D-74] |
+| 1, 5 | Connector start means each host session start. A failed or unclear result turns chat approval off for that host in that session, even if an earlier session passed. Web approval stays | [D-250] |
 | 2 | An approval binds a content hash and its context | [D-121 R6] |
 | 3 | The web inbox always works on its own | [D-74] [D-12] |
 | 4 | The SP2 approval service builds the chat question text with the request id, in the server process. SP1 stores it with its hash | [D-121 R6] [D-240] |
@@ -656,12 +677,12 @@ sequenceDiagram
     SV->>OP: AP-FILE request with the exact text
     OP-->>SV: approve the exact text, with a fresh sign-in
     alt Feedback Kind Security
-        SV->>FS: report encrypted to the maintainer public key, on the separate route
+        SV->>FS: report encrypted to the security public keys, on the separate route
     else other kinds, except Local tool
         SV->>FS: report with the installation's client identity and a request id
     end
     alt the feedback server refuses the report
-        FS-->>SV: "feedback server full, retry after #lt;date#gt;"
+        FS-->>SV: "server busy, try after #lt;date#gt;"
         SV->>SV: Feedback state Filing Pending, keep the report and retry later
     else the feedback server accepts the report
         FS-->>SV: receipt with the report id
@@ -688,18 +709,22 @@ sequenceDiagram
 | 2-3 | The Screener redacts tenant data, paths, tokens and personal data | [D-67] [call C18] |
 | 4 | The write scan also runs on the bundle | [call C78] |
 | 5-6 | Web approval of the exact text, with a fresh sign-in. A chat approval is not enough | [D-68] [D-245] |
-| 7 | The installation encrypts a security report to a maintainer public key that ships in the product repo, and sends it on a separate route. The private key never lives on the feedback server | [D-246] |
+| 7 | The installation encrypts a security report to the security public keys that ship in the product repo [D-250], and sends it on a separate route. The private keys never live on the feedback server | [D-246] [D-250] |
+| 7 | The format is age. The report is encrypted to every key of the versioned key file that the release pins, and names the key file version. A report refused for a revoked key is encrypted again under a new request id. A queued report goes only to the destination and security key it was approved for. The new encryption needs no new AP-FILE approval. It uses only a verified pinned key file, and the report's history records the old and the new key fingerprints. The approved key is the approved key file of the release [D-251] | [D-250] [D-251] |
 | 7 | A security report takes its own move on the encrypted route, never the ordinary filing move. AP-FILE approves the exact redacted text and the private destination before encryption. A failed encryption or a refused receipt leaves it pending | [D-248] |
 | 7 | A security report uses the same states as an ordinary report. Only maintainers with the security role see it. Released is set through the maintainer-only record, never through public release notes | [D-249] |
-| 8 | Before sending to a changed feedback destination, a confirmation shows the old and the new address and the number of reports waiting | [D-249] |
+| 8 | Before sending to a changed feedback destination, a confirmation shows the old and the new address and the number of reports waiting. After a new registration, the H12 confirmation approves the move of the waiting ordinary reports to the new address. A waiting security report moves only if the key fingerprint is unchanged. A report whose send to the old server had a lost reply is first checked with the old server [D-251] | [D-249] [D-251] |
 | 8 | The installation sends the report with its own client identity. It registered once, after its operator approved | [D-246] |
 | 8 | Sending carries a request id. A retry uses the same request id, and the write is idempotent | [D-121 R15] [D-246] |
-| 9-10 | Limits: 256 KB per report and 50 reports per installation per day. Near the total monthly budget the feedback server refuses new reports with `feedback server full, retry after <date>`. The installation keeps a refused report and retries, so nothing is lost | [D-246] |
+| 9-10 | Limits: 256 KB per report and 50 reports per installation per day. Near the total monthly budget the feedback server refuses new reports with `server busy, try after <date>`. The installation keeps a refused report and retries, so nothing is lost. A refused 51st report of a day is retried with the same request id at the reset time that the server gives [D-251] | [D-246] [D-251] |
 | 9-10 | A refused report stays in Filing Pending. It never reaches triage | [D-248] |
-| 9-10 | A report in Filing Pending can be withdrawn while sending is off. It then never leaves the installation | [D-249] |
+| 9-10 | A report in Filing Pending can be withdrawn at any time, with sending on or off [D-249] [D-251]. The withdrawal cancels its queued dispatch and retries in the same step. A later status poll never reopens it. If the server refuses the withdrawal, the screen shows "withdrawn here; server withdrawal refused" with a way to resolve it. The withdrawal is local at once. A report that was never sent never leaves the installation, and shows "withdrawn" with no server step. Only when a send was tried and its reply was lost does the installation check the server by request id at the next contact, and only if the server got the report does it also withdraw it there [D-250] | [D-249] [D-250] |
+| 9-10 | The budget has two limits, each 80% of what the public address meters: requests and outbound bytes | [D-250] |
 | 11-12 | Filed = the server's receipt. An identical retry returns the first receipt | [D-248] |
 | 13 | The feedback server holds its own triage. Maintainers sign in to the triage UI through the feedback server's Keycloak | [D-246] |
+| 13 | Roles "maintainer" and "security maintainer". Report text shows as plain text, with no live links. A maintainer publishes a title and status per report. The server refuses to publish a security report | [D-250] |
 | 14-15 | The maintainers' installation pulls accepted reports, outbound only, and creates Inbound Feedback items in the product's project | [D-246] |
+| 14-15 | The ordinary pull reads ordinary reports only. The server keeps an accepted report available until the installation confirms a durable import, and sends it again until then | [D-250] |
 | 14-15 | Each accepted report is imported once by its stable report id, also after a crash | [D-248] |
 | 15 | Inbound text is untrusted. Only a read-only triage agent reads it | [D-121 R14] |
 | 16-18 | Routine accepted feedback ships in the next scheduled release. Severity 1 ships at once in a Hotfix | [D-145] [D-227] |
@@ -707,9 +732,11 @@ sequenceDiagram
 | 18 | The operator approves Go | [D-164] [D-83] |
 | 19 | The notes of a tagged release list the ordinary report ids it fixes, and the feedback server reads them. A security fix is never named publicly. A maintainer-only record links it | [D-246] [D-248] |
 | 19 | The feedback server reads release notes from the product repo's host that the maintainers configure (GitHub or Forgejo), through that host's release API | [D-249] |
+| 19 | While that host is down, the server shows "release status stale since" and never marks Released from notes it could not read. After recovery it reads every release since the last one processed | [D-250] |
 | 20 | Status checks are daily | [D-246] |
 | 20 | Only the reporting installation and the maintainers read a private report and its full status. Anyone reads a published title and status | [D-249] |
 | 20-21 | Received, Accepted and Declined are statuses that only a maintainer role sets. Released = a tagged release's notes name the report. An older or repeated status never undoes a newer one (process model §10) | [D-248] |
 | 22 | The upgrade comes only through the release channels, never from a link in a report | [D-20] [call C18] [D-246] |
 | 23-24 | A released fix that nobody can re-run stays open | [D-66] |
 | 23-24 | The reporting installation verifies, reopens or withdraws through the feedback server | [D-248] |
+| 23-24 | Each reporter action carries an action id and the status it expects. If a maintainer changed the status first, the action is refused with "status changed, reload" | [D-250] |

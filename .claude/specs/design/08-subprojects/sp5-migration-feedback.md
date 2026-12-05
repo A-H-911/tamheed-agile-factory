@@ -1,8 +1,8 @@
 # SP5 tamheed migration and feedback channel: design
 
-Status: DRAFT for the operator, revision 3 (revision 2 applies D-245 and D-246, revision 3 applies D-248). Step 3 of PD H.6.
+Status: DRAFT for the operator, revision 4 (revision 2 applies D-245 and D-246, revision 3 applies D-248, revision 4 applies D-250 [D-250]). Step 3 of PD H.6.
 Template: `00-template.md`. Flows: `00-flow-register.md`. Coverage lists: `00-completeness.md`. SP1 contracts: `sp1-server-core.md`, ruled by D-237.
-This design cites rules. It restates none. `[new Un]` marks a sentence that no source supports. Section 8 holds row Un of this design. `(D-240, Un)`, `(D-240, Qn)` and `(D-241, Rn)` cite the ruling that settles a sentence. `(D-245, Xn)` cites row Xn of the second ruling batch (`../11-constraints/batch.md`, section "Rulings"). That batch rules the consequences of D-242, the four product-wide constraints. `(D-246)` cites the feedback server rulings (the N6 lines of that batch). `(D-248, Xn)` cites row Xn of the third ruling batch (`../11-constraints/batch3.md`, section "Rulings"). Its row ids are never rows of this design.
+This design cites rules. It restates none. `[new Un]` marks a sentence that no source supports. Section 8 holds row Un of this design. `(D-240, Un)`, `(D-240, Qn)` and `(D-241, Rn)` cite the ruling that settles a sentence. `(D-245, Xn)` cites row Xn of the second ruling batch (`../11-constraints/batch.md`, section "Rulings"). That batch rules the consequences of D-242, the four product-wide constraints. `(D-246)` cites the feedback server rulings (the N6 lines of that batch). `(D-248, Xn)` cites row Xn of the third ruling batch (`../11-constraints/batch3.md`, section "Rulings"). Its row ids are never rows of this design. `(D-250, Xn)` cites row Xn of the fourth ruling batch (`../11-constraints/batch4.md`, Parts A to D and section "Rulings"). Its row ids B4-n, SP7 Un, Hn and Nn are never rows of this design [D-250].
 An SP1 ruling is written "D-237 (SP1 Uk)". Its number belongs to the SP1 design, never to section 8 of this design.
 SP5 is sub-project 5 of D-99. The decision log wins over this design (PD 00).
 Facts about the original tamheed come from the tamheed agent through the coordinator. They are cited as "tamheed agent answer, 2026-12-04, <tamheed path>". They describe the source. They are never PD or PM rules.
@@ -31,7 +31,7 @@ Input files: `tamheed-analysis/02` (store and relations) and `06` §1 (the famil
 | Feedback bundle step | Leaves SP5 (D-246). The SP2 Screener builds and redacts the bundle on the reporting installation, before the report leaves (PM §10). SP5 runs no part of it | PM §10, F.2.8 `bundle_build` | D-67, [call C18], D-246 |
 | Feedback filing | Replaced by D-246. SP5 files nothing, and no operator forge token exists. The installation sends the approved exact text to the feedback server with its own client identity and a request id (PM §10, FL-65). That sender leaves SP5 | F.9 Report, PM §10 | D-246, D-121 R15 |
 | Signal polling | Replaced by D-246. No forge labels, no forge polling and no maintainer list on the forge. The feedback server holds the status and reads "released" from the repo's tags. The installation checks the status of its reports daily (PM §10, FL-66) | F.9 Released, Quota guard, PM §10 | D-246 |
-| Security report handoff | Replaced by D-246. D-246 reverses D-69: the installation encrypts a security report to a maintainer public key that ships in the product repo, and sends it on a separate route (PM §10, FL-68). No private-reporting link and no filing by hand. No public fallback. The item has Feedback Kind Security and an Advisory Id field. It never takes the public filing move. PM §3.23 is amended (D-240, U21) | F.9 Security report, PD G.3 | D-69, D-192, D-246 |
+| Security report handoff | Replaced by D-246. D-246 reverses D-69: the installation encrypts a security report to a maintainer public key that ships in the product repo, and sends it on a separate route (PM §10, FL-68). Refined by D-250 (SP7 U10): age, to every key of a versioned key file of two or more security public keys, pinned per release. SP1 owns the sender [D-250]. No private-reporting link and no filing by hand. No public fallback. The item has Feedback Kind Security and an Advisory Id field. It never takes the public filing move. PM §3.23 is amended (D-240, U21) | F.9 Security report, PD G.3 | D-69, D-192, D-246 |
 | Docs and tests | Docs and guides in English and Arabic. The G.4 migration layer and security tests | PD G.4, G.10 | F-07, D-19, D-24, D-32 |
 
 - D-04: both systems run, and each repo migrates when the operator chooses (PD H.3.1 phases 0 and 6).
@@ -53,7 +53,7 @@ Input files: `tamheed-analysis/02` (store and relations) and `06` §1 (the famil
 | Screener, AP-FILE request, the main agent in a "switch failed" recovery, Verifier runs on resumed items, Release Manager | SP2 | FL-25, FL-29, PD H.3.2, PM §6.5, §10 |
 | `connect`, the pointer, connector drift and contract reports | SP3 | FL-28, FL-13, D-59, D-132 |
 | The CLI and its packages | SP6 | FL-43, F.10 |
-| Product-side intake of Inbound Feedback. Changed by D-246: the maintainers' installation pulls accepted reports (outbound only) and creates Inbound Feedback items in the product's project | SP1, in v1. The pull of accepted reports is in v1. Each accepted report is imported once by its stable report id, also after a crash (D-248, C10). SP1 owns the pull: transport and state (D-248, F2) | PM §10 ([call C39]), D-248 |
+| Product-side intake of Inbound Feedback. Changed by D-246: the maintainers' installation pulls accepted reports (outbound only) and creates Inbound Feedback items in the product's project | SP1, in v1. The pull of accepted reports is in v1. Each accepted report is imported once by its stable report id, also after a crash (D-248, C10). SP1 owns the pull: transport and state (D-248, F2). The server keeps an accepted report until the installation confirms a durable import (D-250, SP7 U3) [D-250] | PM §10 ([call C39]), D-248 |
 | The feedback server, its triage, its public status page | SP7 (D-246) | FL-65 to FL-70 |
 
 ### 1.3 Mapping table skeleton
@@ -210,7 +210,7 @@ Source of the kinds: tamheed agent answer, 2026-12-04, `tamheed_server.py` (RELA
 |---|---|---|
 | Importer mapping table | Section 1.3 rows, versioned with the pinned tamheed schema | PD H.3.4, D-218 |
 | Fidelity reports | One per preview and per final import | F.9, D-40 |
-| Import records | Census result, source commit, the previous final import as the comparison baseline, the comparison result | PD H.3.2, D-208. Storage is open [new U29] |
+| Import records | Census result and source commit | PD H.3.2, D-208. The baseline and the comparison results are the product's: see 3.2 (D-250, B4-18) [D-250] |
 | Archive record | Separate tool (D-245, S8). Tag commit and zip of the tamheed store per repo | PD H.3.1 phase 4a. The importer tags locally under a reserved prefix, and the operator pushes the tag. The zip becomes a project attachment. The write scan runs on it and it is a purge holder (D-240, Q18) |
 | F.7 snapshots built for import | Tables in the F.7 format and the published row shape | F.7, D-237 (SP1 U17). The build is open [new U28] |
 | Filing and poll state | Replaced by D-246. SP5 holds no filing or poll state | D-246 |
@@ -224,6 +224,7 @@ Source of the kinds: tamheed agent answer, 2026-12-04, `tamheed_server.py` (RELA
 | AP-FILE approval records | SP1 (PM §9.1) | Leaves SP5 (D-246). SP5 files nothing |
 | Operator forge token | None (D-246) | Replaced by D-246. No operator forge token exists. D-246 reverses the GitHub parts of Q30 and R7 |
 | Switch state of each repo | SP1 (D-237 (SP1 U9)) | Waits for "passed" before the archive |
+| Final-import baseline and comparison results | The product, as records of the project in the migration area (D-250, B4-18) | The product keeps the final-import baseline (source commit, snapshot digest, fidelity report) and each comparison result. The project's purge reaches them, and the backup carries them. They are generic import evidence keyed by an import id, not a tamheed-specific API. The tool reads them only with an explicit read permission (D-250, B4-18) [D-250] |
 
 ## 4. Flows
 
@@ -271,7 +272,7 @@ Source of the kinds: tamheed agent answer, 2026-12-04, `tamheed_server.py` (RELA
 | AP-FILE (leaves SP5, D-246) | Chat answer | Refused. Web only (D-68) |
 | AP-FILE (leaves SP5, D-246) | Text changed after approval | A new approval (PM §9.1) |
 | AP-FILE (leaves SP5, D-246) | No sign-in in the last 5 minutes | Refused (PD G.2.1) |
-| Sending (leaves SP5, D-246) | Failure or lost response | Proposed (filing pending). A retry uses the same request id, and the write is idempotent (PM §4.23, D-121 R15). A refused report stays on the installation and is sent again (D-246, quota guard) |
+| Sending (leaves SP5, D-246) | Failure or lost response | Filing Pending (PM §4.23) [D-250]. A retry uses the same request id, and the write is idempotent (D-121 R15). A report refused near a quota limit stays on the installation and is sent again after the date the server gives (D-250, SP7 U15) [D-250]. A refused 51st report of a day is retried with the same request id at the reset time that the server gives (D-251, J3) [D-251]. A report refused for a revoked key is encrypted again under a new request id (D-250, SP7 U10; D-251, J2) [D-251]. The full sender contract is SP1's (SP1 section 5) [D-250] |
 | Sending (leaves SP5, D-246) | Duplicate event or crash after the external effect | No second report (H5-13, SP2's row, PD F.6) |
 | Forge (replaced by D-246) | Unreachable, expired token, API error | No forge filing and no forge token (D-246) |
 | Polling (replaced by D-246) | Comment or label from a non-maintainer | No forge polling (D-246) |
@@ -379,10 +380,10 @@ Ruled by D-240 (2026-12-04) and D-241 (2026-12-05). The Ruling column holds the 
 | Id | Item | Settled by |
 |---|---|---|
 | U26 | Which store serves as the H.3.4 lab fixture. The candidate is `generated-samples/support-triage-agent-v2/data/*.jsonl` at 4.0.0, the golden of tamheed's canonical round trip. Narrower fixtures exist under `tests/` (tamheed agent answer, 2026-12-04, `CANONICAL.md`, `lab/README.md`) | Facts of the tamheed agent (D-60). Finding X8 under Conflicts |
-| U27 | The refusal on an unknown schema version, the census output and the worktree read | Internal |
+| U27 | The refusal on an unknown schema version, the census output and the worktree read | Internal for the form of the refusal and of the census output. Settled by D-250 (B4-17), from D-240 (SP5 U23 a, U4 a), D-245 (S8) and D-248 (G10): the separate import tool owns the pinned schema and the census [D-250] |
 | U28 | The mapping engine and the F.7 snapshot build | Internal |
-| U29 | Storage of import records: previews, the final baseline, comparisons | Internal |
-| U30 | Poll interval, request id form, storage of the poll position | Internal. Replaced by D-246 |
+| U29 | Storage of import records: previews, the final baseline, comparisons | Settled by D-250 (B4-18 a): the product keeps the baseline and the comparisons in the project, as generic import evidence keyed by an import id. The tool reads it only with an explicit read permission. Previews follow D-248 (G10) [D-250] |
+| U30 | Poll interval, request id form, storage of the poll position | Internal. Replaced by D-246. Settled by D-250 (B4-12 with SP7 U3): the row leaves SP5. SP1 owns the sender and the pull. The server contract is one versioned contract in the D-245 (L6) interface catalog. The server keeps an accepted report until the installation confirms a durable import [D-250] |
 | U31 | Signal detection by label or by form fields | S5. Removed by D-246 |
 | U32 | Line endings and paths of the census and the source read on Windows | S6. D-240 (B13) |
 | U33 | The new tests of section 7 join the step-5 case list | Internal. D-240 (B12) |

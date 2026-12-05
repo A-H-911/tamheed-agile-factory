@@ -92,3 +92,15 @@ Read on 2026-12-05 from official documents, licence pages and the specifications
 | GitLab CE | MIT. PostgreSQL only. 8 GB memory minimum | docs.gitlab.com/install/requirements |
 
 Needs a hands-on test: Funnel from inside a Compose service and its real bandwidth cap; webhook payloads against GitHub's; a non-maintainer setting labels; the memory use of each forge on SQLite; ngrok when its monthly quota is used up.
+
+## F. Encryption format for security reports (read 2026-12-05, for SP7 U10)
+
+| Fact | Value | Source |
+|---|---|---|
+| age reference implementation | Go, BSD-3-Clause, active. Latest release v1.4.0 on 2026-12-01 | github.com/FiloSottile/age |
+| age in Rust and Python | rage (Rust, MIT or Apache-2.0: the repo holds both LICENSE-MIT and LICENSE-APACHE; the GitHub API shows only Apache-2.0). pyrage (Python bindings of rage, MIT), a small project | github.com/str4d/rage, github.com/woodruffw/pyrage |
+| age keys | One small public key per recipient. A file can have several recipients. No signatures, no key expiry, no revocation: a key is replaced, never revoked | age(1) manual; GitGuardian age key page |
+| OpenPGP libraries | Sequoia (Rust, LGPL-2.0 or later), with Python bindings pysequoia. GnuPG (GPL-3.0 or later) | sequoia-pgp.org |
+| Cost | All of them are free and open source. None needs a service | the sources above |
+
+Needs a hands-on test: none for the format choice. The library choice follows the server language (technology batch, D-245 L2).

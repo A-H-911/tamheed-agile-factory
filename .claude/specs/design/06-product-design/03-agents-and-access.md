@@ -358,8 +358,10 @@ Sources: [D-06] [D-47] [D-85] [D-116] [D-117] [D-125] [D-140] [D-151] [D-121 R14
 | Brakes on write rate, refusal rate and cost rate pause a sub-agent. Paused sub-agents show in the brief | [D-147] |
 | Brakes run server side. An SP2 module in the server process sets the pause. SP1 refuses the calls of a paused agent | [D-240] |
 | Brake thresholds are project settings. The defaults are 30 writes, 10 refusals and $1 per sub-agent per hour, reset after the pilot | [D-240] |
+| The repeated-loop brake: the same tool with the same argument hash and the same result hash, 5 times in the one-hour window, pauses the sub-agent. A poll whose answer changes does not count. The pause is a notice with one-click resume | [D-147] [D-250] |
 | Wrong verdicts of a paused window are marked disputed and re-verified. The window holds every verdict that the agent wrote in the brake's measuring window | [D-147] [D-240] |
 | The budget guard reserves the cost of each paid call atomically before the call, then settles the real cost. Parallel calls never share a remaining balance. Unsettled reservations survive a worker restart | [D-171] [D-178] |
+| The reserved amount is an upper bound from a price table. It counts every billable unit (system text, tools, cached input). Every call sets a maximum output. The price is fixed on the reservation. A paid call whose cost cannot be bounded is refused. The real usage settles it after the call | [D-250] |
 | A paid call whose response is lost keeps its effect identity and settles at its reserved amount. The task fails with "paid call lost". The dispatching agent may start a new task, which is new work under the normal budget and brakes | [D-218] [call] [D-240] |
 | The effect identity holds until the operator reconciles the lost call. The operator enters the billed amount in the web | [D-240] |
 | After a lost paid call, the same work is not dispatched again until the lost call is reconciled or the operator approves the repeat | [D-241] |

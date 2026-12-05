@@ -1,8 +1,8 @@
 # SP2 agents: design
 
-Status: DRAFT for the operator, revision 3 (revision 2 applies D-245 and D-246, revision 3 applies D-248). Step 3 of PD H.6.
+Status: DRAFT for the operator, revision 4 (revision 2 applies D-245 and D-246, revision 3 applies D-248, revision 4 applies D-250 [D-250]). Step 3 of PD H.6.
 Template: `00-template.md`. Flows: `00-flow-register.md`. Coverage lists: `00-completeness.md`. Contracts with SP1: `sp1-server-core.md`, as ruled by D-237.
-This design cites rules. It restates none. `[new Un]` marks a sentence that no source supports. Section 8 holds row Un. `(D-240, Un)`, `(D-240, Qn)` and `(D-241, Rn)` cite the ruling that settles a sentence. `(D-245, Xn)` cites row Xn of the second ruling batch (`../11-constraints/batch.md`, section "Rulings"). That batch rules the consequences of D-242, the four product-wide constraints. `(D-246)` cites the feedback server rulings (the N6 lines of that batch). `(D-248, Xn)` cites row Xn of the third ruling batch (`../11-constraints/batch3.md`, section "Rulings"). Its row ids are never rows of this design.
+This design cites rules. It restates none. `[new Un]` marks a sentence that no source supports. Section 8 holds row Un. `(D-240, Un)`, `(D-240, Qn)` and `(D-241, Rn)` cite the ruling that settles a sentence. `(D-245, Xn)` cites row Xn of the second ruling batch (`../11-constraints/batch.md`, section "Rulings"). That batch rules the consequences of D-242, the four product-wide constraints. `(D-246)` cites the feedback server rulings (the N6 lines of that batch). `(D-248, Xn)` cites row Xn of the third ruling batch (`../11-constraints/batch3.md`, section "Rulings"). Its row ids are never rows of this design. `(D-250, Xn)` cites row Xn of the fourth ruling batch (`../11-constraints/batch4.md`, Parts A to D and section "Rulings"). Its row ids B4-n, SP7 Un, Hn and Nn are never rows of this design [D-250].
 SP1 rulings are written "D-237 Un" (the row id of `sp1-server-core.md` §8). A bare "Un" is always a row of this design.
 SP2 is sub-project 2 of D-99. The decision log wins over this design (PD 00). D-238 assigns D-213, D-219, D-220, D-226 and D-231 to SP2 as well.
 
@@ -37,7 +37,7 @@ SP2 is sub-project 2 of D-99. The decision log wins over this design (PD 00). D-
 - SP2 code reaches the store only through engine tools under an agent principal (PD E.1, D-121 R10, [call K2]). The worker opens only its own session store (PD C.3, D-35).
 - Capability rows (PD D.2): CA-01 (intake), CA-03 (Architect drafts), CA-04 (Risks), CA-05 (main agent, prompts), CA-07 (Verifier), CA-11 (Curator), CA-13 (approval service), CA-15 (Scrum Master reports), CA-19 (Screener), CA-24 (unattended loop). PD D.2.1: A2A conversation, LLM abstraction and budgets, Chore enabler (Scrum Master), restructuring guard.
 - Worker internals are open: dispatch of events and schedules to sub-agents [new U24]. The stall deadline of supervision is an installation setting, default 2 minutes (D-241, R5). The bounded queue is SP1 admission (FL-09).
-- Router and budget internals are open: the reservation estimate [new U26], model order within a level [new U27], the "repeated loops" rule of the brakes [new U31]. The request classes are the four F.3 task types for the main agent. Sub-agents route per agent (D-240, U15). The engine works with no model. The setup asks for a remote provider key, with a cost warning, or for a local endpoint. A Claude preset is offered. No spend by default. This changes the default level table of D-240 (U16) (D-245, N4).
+- Router and budget internals are open: model order within a level [new U27]. The reservation estimate is an upper bound: the input tokens counted before the call plus the call's maximum output tokens, times the price of that model in a price table. It counts every billable unit (system text, tools, cached input). Every call sets a maximum output. The price is fixed on the reservation. The real usage settles it after the call. The price table is a setting in the catalog. Each release ships defaults, and the operator edits them in the UI. A local model costs zero (D-250, B4-15). The repeated-loop trigger of the brakes: the same tool, the same argument hash and the same result hash 5 times in the one-hour window pause the sub-agent. A poll whose answer changes does not count. The pause is a notice with one-click resume (D-250, B4-16) [D-250]. The request classes are the four F.3 task types for the main agent. Sub-agents route per agent (D-240, U15). The engine works with no model. The setup asks for a remote provider key, with a cost warning, or for a local endpoint. A Claude preset is offered. No spend by default. This changes the default level table of D-240 (U16) (D-245, N4).
 - A new install gets a simple preset: one model for every agent, Flow mode, multi-repo release controls hidden for a one-repo project, A2A peers and telemetry export off. Each is one switch away. The setup checks the one-model choice against the Verifier floor (D-245, S9).
 - The Scrum Master's daily report time is a project setting, default 07:00 project time (D-240, U22).
 - The unattended loop of CA-24 runs with stop words, brakes and parking (PD H.2, D-41, PM §6.4.1). SP3 ships a loop driver that starts one host session per item. SP1 picks and claims atomically. SP2 gives the brakes and the parking notice (D-240, Q21).
@@ -101,7 +101,7 @@ SP2 is sub-project 2 of D-99. The decision log wins over this design (PD 00). D-
 | Approval records | SP1 (F.1) | Creates requests with `approval_request`. Reads answers from `approval.answered` (F.6) |
 | Cost records and reservations | SP1 (PD C.2.2, D-237 U7) | Reserves before and settles after each paid call |
 | Process definition and tool rights | SP1 (F.11, D-204) | The worker offers each agent only the tools of its Who rows (F.2.8, D-230) |
-| Contract status per host | SP1 (FL-13) | The approval service offers chat only where it passed (D-74) |
+| Contract status per host | SP1 (FL-13) | The approval service offers chat only where it passed (D-74). The test runs at each host session start, and its result holds for that session (D-250, B4-6) [D-250] |
 | Provider keys | Keychain or Docker secrets (PD C.3) | The router reads them. They never leave the server (PD G.2) |
 
 ## 4. Flows
@@ -112,7 +112,7 @@ SP2 is sub-project 2 of D-99. The decision log wins over this design (PD 00). D-
 | FL-08 | Owner | A2A tasks from peers (F.3). Card version follows F.11 A2A row |
 | FL-09 | Consumer | Admitted tasks. Queue full refuses with a retry time (F.3, D-237 U21) |
 | FL-10 | Producer | Engine calls under agent principals. The two cost tools carry the role "any sub-agent": the worker calls under the principal of the agent that makes the paid call. The Risk Retired proposal stays with the Architect. Three `engine_tools` rows with no `e4` key hold the three tools. SP1 names the tools (D-240, Q20). SP1 accepts a cost settle call only from the principal and task that made the reservation (D-241, R15) |
-| FL-17 | Consumer | Events start sub-agents (D-197). Resume from the last journal position (F.6) |
+| FL-17 | Consumer | Events start sub-agents (D-197). Resume from the last journal position (F.6). SP1 keeps that position in the catalog, keyed by a stable subscription name, not by a credential. SP2 advances it through an engine tool after its effect is done. Each effect deduplicates by event id (D-250, B4-13) [D-250] |
 | FL-21 | Producer of content | The owner is the SP1 surface (F.8 rule, D-237 U5). SP2 serves the area behind it |
 | FL-23 | Producer | GenAI conventions, no prompt or completion capture, allowlist (PD G.5) |
 | FL-25 | Owner | Screener calls. SP2 builds and screens the report text for the feedback server (D-248, F2). Regex-flagged text, plus all imported and inbound feedback text, goes to the Screener (D-240, U12). When the Screener cannot run, text stays "not screened" and hidden (D-240, B3) |
@@ -144,16 +144,18 @@ SP2 is sub-project 2 of D-99. The decision log wins over this design (PD 00). D-
 | Task resume or stream subscription | Tenant and actor checked again | F.3, D-171 |
 | Input-required answer that carries an approval | Never applies. Approvals go through F.4 or the web | F.3, D-16, D-26 |
 | Provider outage | Back off, then the next model of the same level, else the task waits | D-121 R8 |
+| Paid model with no price in the price table | SP2 refuses it with "no price for model X" [D-250] | D-121 R8, D-250 (B4-15) |
+| Paid call whose cost cannot be bounded | Refused [D-250] | D-250 (B4-15) |
 | Budget at 80% | Warning. `budget.threshold` event | D-43, F.6 |
 | Budget at 100% | Paid models stop. Local models run. Deterministic paths go on | D-43, D-121 R14 |
 | Verifier reserve spent and only models below the floor remain | Verification waits. CI results flow. The brief asks the operator | D-133, D-174. The Verifier draws the shared part first, then its reserve. Others stop at budget minus reserve (D-240, U9) |
-| Brake threshold passed | The sub-agent pauses. The brief shows it. Verdicts of the window are disputed and re-verified | D-147. An SP2 module in the server process sets the pause, and SP1 refuses the calls of a paused agent (D-240, B2, Q29). The thresholds are project settings, defaults 30 writes, 10 refusals and $1 per sub-agent per hour, reset after the pilot (D-240, U7). The window holds every verdict the agent wrote in the brake's measuring window (D-240, U8) |
+| Brake threshold passed | The sub-agent pauses. The brief shows it. Verdicts of the window are disputed and re-verified | D-147. An SP2 module in the server process sets the pause, and SP1 refuses the calls of a paused agent (D-240, B2, Q29). The thresholds are project settings, defaults 30 writes, 10 refusals and $1 per sub-agent per hour, reset after the pilot (D-240, U7). The window holds every verdict the agent wrote in the brake's measuring window (D-240, U8). A repeated loop is the same tool, argument hash and result hash 5 times in the one-hour window. Its pause is a notice with one-click resume (D-250, B4-16) [D-250] |
 | Operator stops a sub-agent | It stops at once | D-147, PD E.3.6 |
 | Engine refusal | The agent reads the rule, boundary and next step | D-121 R8 |
 | Stale approval answer | Recorded, never applied. The main agent re-asks with a diff | PM §9.1, D-121 R6 |
 | Batch answer with one failed check | No item applies. The main agent asks again with a diff | D-192 M13 |
 | Late answer | Recorded as Late, shown with a revoke action | PM §9.1 |
-| Host contract failed | Chat approval off for that host. The brief says so. Web works | D-74 |
+| Host contract failed | Chat approval off for that host. The brief says so. Web works. Each host session start runs the contract test. A failed or unclear result turns chat approval off for that host in that session, even if an earlier session passed (D-250, B4-6) [D-250] | D-74, D-250 (B4-6) |
 | AP-FILE or AP-OPS | Offered in the web only | D-68, D-121 R13 |
 | Missed phone notice | The tailnet inbox shows every pending request. Push is optional (D-245, M7) | PD C.2.7, D-131 |
 | Go lost in restore | AP-GO asked again for the same manifest. A refusal takes the unapproved-tag path | PM §6.5, D-235, D-209 |
@@ -286,13 +288,13 @@ Ruled by D-240 (2026-12-04) and D-241 (2026-12-05). The Ruling column holds the 
 |---|---|---|
 | U23 | Content of each agent's instructions | Internal |
 | U24 | Dispatch of events and schedules to sub-agents, ADK agent-tool wiring | Internal |
-| U25 | Stall thresholds of the worker supervision | Internal. Settled by D-240 (Q13) and D-241 (R5) |
-| U26 | Reservation estimate and price table | Internal ([call K9]) |
-| U27 | Model order within a level, back-off timing | Internal |
+| U25 | Stall thresholds of the worker supervision | Internal. Settled by D-240 (Q13) and D-241 (R5). Settled by D-250 (B4-1): the watchdog is the main process of the worker container. The stall deadline is an installation setting, default 2 minutes with no heartbeat [D-250] |
+| U26 | Reservation estimate and price table | [call K9]. Settled by D-250 (B4-15 a): an upper bound from a price table that counts every billable unit. The price is fixed on the reservation. A paid call whose cost cannot be bounded is refused [D-250] |
+| U27 | Model order within a level, back-off timing | Internal. Stays Builder's. Confirmed by D-250 (B4-23) [D-250] |
 | U28 | Resume of approval waits and in-flight tasks after a restart | S1 |
 | U29 | Session store choice | S2 |
 | U30 | A2A SDK, binding and card | S7 |
-| U31 | Detection rule for "repeated loops" | Internal |
+| U31 | Detection rule for "repeated loops" | Settled by D-250 (B4-16 b): the same tool, argument hash and result hash 5 times in one hour pause the sub-agent. The worker computes the hashes at call time and keeps only the hashes. The count is a project setting, set again after the pilot. The pause is a notice with one-click resume [D-250] |
 | U32 | The new tests of section 7 join the step-5 case list | Internal. D-240 (B12) |
 
 ## Conflicts with SP1 or the register

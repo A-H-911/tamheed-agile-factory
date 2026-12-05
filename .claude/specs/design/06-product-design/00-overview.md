@@ -6,6 +6,8 @@ Update 2026-12-03: Gate A ruled every call (D-227). `[call]` tags now mark accep
 Update 2026-12-05: the second ruling batch of D-242 (D-245) and the feedback server (D-246) are applied. Each changed place carries [D-245] or [D-246]. The batch is `../11-constraints/batch.md`. In that batch, rows S1 to S12 and K1 to K9 are batch rows. They are not the spikes S1 to S19 of `06` H.4 or the calls K1 to K10 of section K.
 Update 2026-12-05: the third ruling batch (D-248) is applied. Each changed place carries [D-248]. The batch is `../11-constraints/batch3.md`. Its rows C1 to C13, F1 to F8 and G1 to G30 are batch rows, not spikes or calls.
 Update 2026-12-05: the gap rulings of D-249 are applied. Each changed place carries [D-249]. The source is `../11-constraints/apply-gaps-3.md`, rows H1 to H13.
+Update 2026-12-05: the batch 4 rulings of D-250 are applied. Each changed place carries [D-250]. The batch is `../11-constraints/batch4.md`. Its rows B4-1 to B4-23, H3 to H9 and N1 to N3 are batch rows. Its rows U3 to U24 are rows of the SP7 design (`../08-subprojects/sp7-feedback-server.md` section 8.1).
+Update 2026-12-05: the gap rulings J1 to J4 and K1 of D-251 are applied. Each changed place carries [D-251]. The rulings are in `../11-constraints/apply-gaps-4.md`, section "Rulings (operator, 2026-12-05)".
 
 ## Tags
 

@@ -261,7 +261,7 @@ Approval codes. Each is one entry of the named approval set, or of the row named
 | Filed, Received, Accepted, Released | Closed (Withdrawn) | OP | the reporting installation withdraws the report through the feedback server | no | [call C18] [D-121 R6] [D-248] |
 | Proposed | Filing Pending | SV | AP-FILE approved the text, and the send failed, the encryption failed, or the feedback server refused the receipt. The installation keeps the report | no | [D-121 R15] [call C18] [D-248] |
 | Filing Pending | Filed | SV | a retry under the same request id gets the server's receipt. An identical retry returns the first receipt. Different text under the same request id is refused and needs a new AP-FILE approval and a new request id | no | [D-121 R15] [D-248] |
-| Filing Pending | Closed (Withdrawn) | OP | feedback sending is off. The report never leaves the installation | no | [D-249] |
+| Filing Pending | Closed (Withdrawn) | OP | at any time, with feedback sending on or off. The report is withdrawn here at once, and its queued dispatch and retries stop in the same step. A report that was never sent never leaves the installation. When a send was tried and its reply was lost, or a send was in flight, the installation checks the server by request id, and only if the server got the report does it also withdraw it there. A later status poll never reopens the report. If the server refuses the withdrawal, the screen shows that | no | [D-249] [D-250] [D-251] |
 | Filed, Received, Accepted | the same (no answer) | SV | no maintainer status for 14 days. The operator is told once | no | [call C18] [D-240] [D-248] |
 #### 4.24 Document (kind Prompt)
 | From | To | Who | Server rule | Approval | Tag |

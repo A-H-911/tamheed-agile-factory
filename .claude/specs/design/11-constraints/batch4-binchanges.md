@@ -2,7 +2,7 @@
 
 Date: 2026-12-05
 
-Status: PROPOSED. Nothing here is a decision.
+Status: RULED on 2026-12-05 by D-250. The consolidated rows, with the merit-pass changes, are in `batch4.md`. Read that file, not the options below.
 
 ## What this file is
 
