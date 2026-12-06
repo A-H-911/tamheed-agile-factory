@@ -43,3 +43,14 @@ An earlier run with the first version of the stub, which used a raw socket inste
 ## Operator's ruling on part 4 (D-254, 2026-12-05)
 
 The OpenCode/macOS part 4 cell is recorded as FAIL against an ungated stub. The LLD designs a gate (for example a signed helper on the credential's access list and a caller check on the local socket), and part 4 reruns against that gate in a later spike. Until a gated design passes, chat approval stays off (web only) under D-252 (P14). Parts 1 to 3 (the dialog session) still run.
+
+## OpenCode: detection fails by construction (source check, 2026-12-05)
+
+A read-only check of the OpenCode source (repository anomalyco/opencode, dev branch, key files spot-checked at tag v2.4.3) settles S4 part 2 for OpenCode without a dialog session:
+
+- The question tool is a form (`packages/core/src/tool/plugin/question.ts` calls `Form.Service.ask`). Every client replies through one route, `POST /api/session/:sessionID/form/:formID/reply` (`packages/protocol/src/groups/session.ts`), with the payload `{ answer }` only (`packages/schema/src/form.ts`).
+- The server handler checks only that the form belongs to the session (`packages/server/src/handlers/session.ts`). The reply input, the `Replied` event and the stored state carry no client id, nonce, token or caller check (`packages/core/src/form.ts`).
+- The terminal UI uses the same HTTP call (`packages/cli-rs/crates/store/src/driver/requests.rs`, `session_form_reply`), with only a working-directory header.
+- The only credential is the service password (HTTP Basic auth), stored in the service's config and registration files with owner-only rights. Any command running as the same user, including a command the model runs, can read it.
+
+So an answer the operator types and an answer sent by a model-run command cannot be told apart on OpenCode 2.4.3. The S4 OpenCode cells fail part 2 by construction on every system, together with part 4 (above). Under D-252 (P14) and D-253 (D6) the ruled fallback applies at once: chat approval is off on OpenCode (web approval only). Under D-253 (Q1), web-only approval still lets M3 pass. OpenCode stays the first-built host. The S4 dialog session covers Claude Code only. A later OpenCode version with a caller check on form replies would need a new S4 run.

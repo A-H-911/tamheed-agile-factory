@@ -1,5 +1,8 @@
 # S4 operator runbook: chat-answer capture
 
+> Update 2026-12-05: the OpenCode steps are skipped. A source check showed that OpenCode 2.4.3 cannot tell an operator's answer from one sent by a model-run command, so chat approval is off on OpenCode by the ruled fallback (D-252 P14, D-253 D6; see `../../results/S4-partial.md`). Run only the Claude Code steps (about 25 minutes per system).
+
+
 The dialog part of S4 needs you: you answer the question dialogs, wait out timeouts, and sign in Claude Code once per system. The pass test is in `spikes.yaml` (S4). Everything runs in throwaway profiles; your live Claude Code and OpenCode setup is never touched.
 
 Time: about 45 minutes per system (macOS, Linux VM, Windows), about 2.5 hours in all. Two systems can overlap during the 10-minute OpenCode wait. Claude Code sessions: at most 10 for all of S4 (D-253 D3). Plan 6 (one attempt and one dialog session per system); a retry uses one more.

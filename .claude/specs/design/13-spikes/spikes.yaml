@@ -311,6 +311,7 @@ spikes:
     depends_on: []
 
   - id: S4
+    result: "PARTIAL on 2026-12-05: OpenCode FAIL on part 2 by construction (source check, form replies carry no caller identity) and part 4 against an ungated stub, so chat approval is off on OpenCode (D-252 P14, D-253 D6); Claude Code dialogs still to run (results/S4-partial.md)"
     title: Chat answer capture, Claude Code and OpenCode
     question: Does the hook receive the operator's answer, and can it tell a timeout or pre-filled answer? For OpenCode, does the form reply belong to the question tool? Per host and per operating system, can a model-run command read the approval credential, or call the connector's capture path or its local socket without the operator?
     pass: "Fixed on 2026-12-05 before the run [D-253 E7]. Probes, runbook and analyzer: scripts/s4/. Pinned versions on every
